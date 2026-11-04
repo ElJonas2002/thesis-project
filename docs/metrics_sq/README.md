@@ -10,7 +10,7 @@ Tests where done using the [`eval_segmentation.py`](../../scripts/eval_segmentat
 | `segmentation_summary.csv` | One per model | Every metric: mean, `_std` and bootstrap 95% CI (`_ci_lo`, `_ci_hi`; 1000 resamples over frames) |
 | `segmentation_summary_core.csv` | One per model | Core metrics only (listed below): mean and `_std` |
 
-> ***Evaluated models**: Depth + RANSAC (Geometric method), U²-Net, U²-NetP, FastSAM-s and FastSAM-x. If a node changes, its copy in the script must be updated too.*
+> ***Evaluated models**: Depth + RANSAC (Geometric method), U²-Net, U²-NetP, FastSAM-s and FastSAM-x. If a node changes, its copy in the script must be updated too.
 
 ## 1. Foreground vs. background (`fg_*`)
 
@@ -35,7 +35,7 @@ Follows the *Unseen Object Instance Segmentation* protocol (UOIS-Net, Xie et al.
 
 ## 3. Point-cloud quality (`pc_*`)
 
-Evaluates what SuperDec actually consumes: the points of `cloud_labels` (for the geometric method it can differ from the 2D mask).
+Evaluates what the selected superquadric backend consumes: the points of `cloud_labels` (for the geometric method it can differ from the 2D mask).
 
 **Reference cloud.** Sensor depth under the GT mask eroded 2 px, inside [`--min-depth`, `--max-depth`]. The erosion keeps the reference free of edge *flying pixels*. It is the observed surface, not the CAD mesh, so these metrics measure segmentation rather than sensor noise. The `oracle` model gives the floor of the reference: ~1% outliers.
 
@@ -44,7 +44,7 @@ For each matched pair, $\hat X$ is the predicted cloud, $X$ the reference, $d(\c
 | Metric | Column | Formula | Direction | Description |
 | :---: | :---: | :---: | :---: | :--- |
 | **Outlier ratio** | `pc_outlier_ratio` | $\dfrac{1}{\lvert\hat X\rvert}\text{\#}\{x\in\hat X : d(x,X)>\tau\}$ | ↓ | Geometric contamination (flying pixels, tails, curtains, table points). Key metric: `normalize_points` uses $2\max\lvert p\rvert$, so **a single distant outlier shrinks the whole cloud**. |
-| **Completeness** | `pc_completeness` | $\dfrac{1}{\lvert X\rvert} \text{\#}\{y\in X : d(y,\hat X)\le\tau\}$ | ↑ | Fraction of the real visible surface that was covered. Low values mean a cropped object (e.g. `plane_clearance` cutting its base), so SuperDec gets an incomplete shape. |
+| **Completeness** | `pc_completeness` | $\dfrac{1}{\lvert X\rvert} \text{\#}\{y\in X : d(y,\hat X)\le\tau\}$ | ↑ | Fraction of the real visible surface that was covered. Low values mean a cropped object (e.g. `plane_clearance` cutting its base), so SuperFlex gets an incomplete shape. |
 
 ---
 
@@ -53,46 +53,107 @@ For each matched pair, $\hat X$ is the predicted cloud, $X$ the reference, $d(\c
 | Metric | Column | Formula | Direction | Description |
 | :---: | :---: | :---: | :---: | :--- |
 | **Parameters** | `params_m` | Trainable parameters [M] | ↓ | 0 for the geometric method. |
-| **Peak VRAM** | `vram_peak_mb` | `max_memory_allocated` − memory in use before loading the model [MB] | ↓ | Weights + activations. Matters because the GPU is shared with SuperDec and the VLA. |
+| **Peak VRAM** | `vram_peak_mb` | `max_memory_allocated` − memory in use before loading the model [MB] | ↓ | Weights + activations. Matters because the GPU is shared with SuperFlex and the VLA. |
 | **Throughput** | `fps` | $1000/\overline{\text{latency}}$ | ↑ | Sustained throughput. Latency is the wall time of one segmenter call (RANSAC + network + morphology + labelling), wrapped in `torch.cuda.synchronize()`, `--warmup` frames excluded. Excludes PNG reading and ROS transport. |
 | **Latency p95** | `latency_p95_ms` | 95th percentile of the latency [ms] | ↓ | For real-time control the p95 matters, not the mean: occasional spikes are what drop frames. |
 
-## 5. Superquadric quality (`sd_*`, `--superdec` only)
+## 5. Superquadric quality
 
-Task-based evaluation: *does the segmentation produce better superquadrics?* Every `--superdec-every` frames, the predicted clouds of the matched objects (≥ 32 points) go through `SuperDecRunner` with the adopted configuration (denoise + complete + canonical + uniform + merge) and the **plane estimated by the method itself**, as on the robot.
+Answers *does the segmentation produce better superquadrics?* The  predicted clouds of the matched objects (≥ 32 points) go through the SuperFlex runner with denoise + complete + canonical + uniform and the **plane estimated by the method itself**. SuperFlex uses active deformed primitives from its `robust` checkpoint.
+
+The unified protocol combines the paper's surface/occupancy metrics with the existing radial/flatness diagnostics; it is **not a weighted composite score**. Let $X$ be the visible reference, $S$ the sampled predicted surface, $d$ the Euclidean nearest-neighbour distance, and $s=2\max\lvert X-X.\mathrm{mean}(0)\rvert$ in metres. Precision $P$ measures sampled prediction points within $0.01s$ of $X$; recall $R$ measures reference points within $0.01s$ of $S$ (inclusive threshold).
 
 **Solina-Bajcsy radial distance.** For a superquadric with semi-axes $(a_1,a_2,a_3)$, profile exponent $\varepsilon_1$ (`e_prof`) and section exponent $\varepsilon_2$ (`e_sect`), a point $x$ in the primitive's local frame gives the inside-outside function
 
 $$F(x)=\left[\left(\frac{x}{a_1}\right)^{2/\varepsilon_2}+\left(\frac{y}{a_2}\right)^{2/\varepsilon_2}\right]^{\varepsilon_2/\varepsilon_1}+\left(\frac{z}{a_3}\right)^{2/\varepsilon_1}$$
 
-($F<1$ inside, $F=1$ on the surface, $F>1$ outside). The radial distance approximates the Euclidean distance to the surface along the ray from the centre, and each point is assigned to its closest primitive:
+($F<1$ inside, $F=1$ on the surface, $F>1$ outside). The radial distance approximates the Euclidean distance to the surface along the ray from the primitive centre, and each point is assigned to its closest primitive:
 
 $$d_r(x)=\lVert x\rVert\,\left|F(x)^{-\varepsilon_1/2}-1\right|,\qquad E(X)=\frac{1}{\lvert X\rvert}\sum_{x\in X}\min_k d_r^{(k)}(x)$$
 
-It is evaluated in log space (`logaddexp`) because the $2/\varepsilon$ exponents reach 20 and overflow to NaN otherwise.
+It is evaluated in log space (`logaddexp`) because the $2/\varepsilon$ exponents reach 20 and overflow to NaN otherwise. 
+
+**Parametric Deformations**: SuperFlex extends the expressiveness of these representations by introducing two types of global shape deformations, resulting in eight additional parameters: 
+- *tapering*: narrowing and widening a shape along a specific axis in two directions $(\tau_x,\tau_y)$.
+- *bending*: warp a straight line into a circular arc with curvature $k$ by deforming it along a specific axis with an angle $\alpha$.
+
+Bending, then tapering, are applied in that order before evaluating the radial diagnostic.
+
 
 | Metric | Column | Formula | Direction | Description |
 | :---: | :---: | :---: | :---: | :--- |
-| **Radial error (reference cloud)** | `sd_radial_gt_mm` | $E(X)$ [mm], primitives fitted on $\hat X$ | ↓ | **Task metric**: how well the superquadrics describe the real object. Table leaking in deforms the primitives; a cropped object leaves real parts far from them. Both errors show up here. |
-| **Flatness** | `sd_flatness` | $\dfrac{1}{K}\sum_{k=1}^{K}\dfrac{\min(a_1^{(k)},a_2^{(k)},a_3^{(k)})}{\max(a_1^{(k)},a_2^{(k)},a_3^{(k)})}$, over the $K$ primitives of an object | ↑ (up to a point) | Ratio between the shortest and longest semi-axis of each primitive. With single-view clouds SuperDec tends to fit flat slabs glued ad of volumes (PROGRESS.md, steps 7-8): < 0.15 means slab-like primitives, > 0.35 means primitives with real volume. 1 is a cube-like proportion, so it is not a quantity to maximise blindly; read it together with the radial error. |
+| **Chamfer-L1** | `sf_chamfer_l1_mm` | $\frac12[\mathrm{mean}_{x\in X}d(x,S)+\mathrm{mean}_{y\in S}d(y,X)]$ [mm] | ↓ | Bidirectional Euclidean surface distance; normalized output divides by $s$. |
+| **Chamfer-L2** | `sf_chamfer_l2_mm2` | $\frac12[\mathrm{mean}_{x\in X}d(x,S)^2+\mathrm{mean}_{y\in S}d(y,X)^2]$ [mm²] | ↓ | Squared distance, **not** RMS or mm; normalized output divides by $s^2$. |
+| **Surface F-score** | `sf_f_score_1pct` | $2PR/(P+R)$; 0 if both vanish | ↑ | Fidelity at 1% reference scale. F/P/R are in [0, 1]; full summaries also report precision and recall.  |
+| **Active primitives** | `sf_n_sq` | $K$ | Context | Compactness; fewer primitives is useful only at comparable fidelity. |
+| **Radial error (reference cloud)** | `sf_radial_gt_mm` | $E(X)$ [mm], primitives fitted on $\hat X$ | ↓ | Legacy task diagnostic: table leakage and cropped objects can worsen it. Deformation-aware for SuperFlex; not Euclidean Chamfer. |
+| **Flatness** | `sf_flatness` | $\dfrac{1}{K}\sum_{k=1}^{K}\dfrac{\min(a_1^{(k)},a_2^{(k)},a_3^{(k)})}{\max(a_1^{(k)},a_2^{(k)},a_3^{(k)})}$ | Context | Base semi-axis ratio. Historical rigid heuristics: < 0.15 slab-like, > 0.35 less flat. For deformed primitives it is not a volume measure; do not maximise blindly. |
+
+## 6. Run the evaluation script
+
+**Recommendation.** SuperFlex `robust` is the recommended baseline for the next experiments because it supports tapering/bending and partial-cloud inference. Its accuracy relative to SuperDec + merge still needs a full comparison. The node and offline tool keep `superflex` as their default; segmentation evaluation enables SQ scoring only when requested.
+
+**Paper correspondence.** [`refs/superflex.pdf`](../../refs/superflex.pdf), §5.1 “Metrics” (p. 9) and Table 1 (p. 10), reports IoU, F-score, Chamfer-L1/L2, #primitives and runtime; it identifies occupancy IoU as the primary reconstruction metric. Table 1 uses **normalized Chamfer ×100**, not mm/mm². Upstream `superflex/superflex/utils/evaluation.py` uses F-score at 0.01 normalized units. Our visible-depth scores below are not the paper's full-shape benchmark.
+
+Run from the repository root; use a **new output directory**, not the historical CSV directory:
+
+```bash
+PATH="$PWD/.venv/bin:$PATH" .venv/bin/python scripts/eval_segmentation.py \
+  --models oracle --superflex --scenes 90 --max-frames 2 --sq-every 1 \
+  --checkpoint-dir '' --sq-samples 4096 --sq-resolution 40 --sq-warmup 2 \
+  --out runs/sf-quality-pilot
+```
+
+`--sq-backend superflex` is equivalent to `--superflex`; `--superdec` retains the rigid backend. `--sq-every` aliases `--superdec-every` (default 4). Empty `--checkpoint-dir` selects `robust` for SuperFlex or `normalized` for SuperDec. For full experiments, select all intended models/scenes and remove `--max-frames 2`; the example is only a smoke check.
 
 ## Results
 
-GraspNet-1Billion RealSense, scenes 90-99, stride 8 (320 frames per model), 640×480. Mean ± std over frames (`segmentation_summary_core.csv`). Best value per row in bold.
+**Completed run (best values in bold):** GraspNet-1Billion RealSense scenes 90–99, stride 8, 640×480, **320 frames per method / 1,600 total**. SuperFlex was scheduled every fourth frame (80 per method): **399 scored frame-batches and 2,281 matched object evaluations**. The unified quality table combines paper metrics and radial/flatness diagnostics from the **same run**. Each quality value is first averaged over eligible matched objects in a frame, then reported as mean ± sample std over scored frames.
 
-| Metric | Geometric | U²-Net | U²-NetP | FastSAM-s | FastSAM-x |
+**Provenance.** GPU: NVIDIA GeForce RTX 4080 Laptop GPU; Python 3.12.3; Torch 2.14.0+cu130 / CUDA 13.0. SuperFlex checkpoint: `superflex/checkpoints/robust/ckpt.pt`. Inference uses canonical + denoise + complete + uniform. Surface sampling: seed 0, 4096 samples, resolution 40; warmup: 5 segmenter calls and 2 SQ calls per method.
+
+| Superquadric metric | Geometric | U²-Net | U²-NetP | FastSAM-s | FastSAM-x |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Parameters [M] ↓ | **0** | 44.01 | 1.13 | 11.79 | 72.23 |
-| Peak VRAM [MB] ↓ | **0** | 329.7 | 153.6 | 152.1 | 394.2 |
-| FPS ↑ | 30.6 | 38.4 | 43.7 | **57.4** | 24.6 |
-| Latency p95 [ms] ↓ | 37.0 | 35.2 | 30.3 | **20.7** | 44.4 |
-| IoU ↑ | 0.649 ± 0.076 | 0.490 ± 0.229 | 0.585 ± 0.207 | 0.617 ± 0.127 | **0.714 ± 0.100** |
-| MAE ↓ | 0.144 ± 0.042 | 0.166 ± 0.077 | 0.136 ± 0.072 | 0.124 ± 0.047 | **0.096 ± 0.038** |
-| Overlap F ↑ | 0.422 ± 0.175 | 0.393 ± 0.170 | 0.429 ± 0.178 | 0.663 ± 0.107 | **0.689 ± 0.087** |
-| %F ≥ 0.75 ↑ | 0.247 ± 0.185 | 0.175 ± 0.134 | 0.180 ± 0.162 | 0.570 ± 0.152 | **0.615 ± 0.157** |
-| Outlier ratio ↓ | 0.290 ± 0.202 | 0.220 ± 0.201 | 0.240 ± 0.197 | 0.035 ± 0.045 | **0.022 ± 0.032** |
-| Completeness ↑ | **0.908 ± 0.086** | 0.838 ± 0.143 | 0.838 ± 0.150 | 0.810 ± 0.082 | 0.842 ± 0.066 |
-| Radial error [mm] ↓ | 8.9 ± 5.447 | 9.982 ± 7.182 | 10.85 ± 8.2 | 10.844 ± 5.531 | **8.363 ± 3.166** |
-| Flatness | **0.478 ± 0.073** | 0.471 ± 0.106 | 0.464 ± 0.101 | 0.476 ± 0.070 | 0.475 ± 0.065 |
+| Chamfer-L1 [mm] ↓ | 26.461 ± 23.658 | 18.336 ± 9.748 | 18.913 ± 8.725 | 11.539 ± 3.142 | **10.343 ± 1.957** |
+| Chamfer-L2 [mm²] ↓ | 3732.230 ± 7011.940 | 1199.560 ± 1304.690 | 1225.700 ± 1123.120 | 435.503 ± 298.793 | **324.181 ± 277.768** |
+| Surface F-score @ 1% ↑ | 0.0632 ± 0.0370 | 0.0779 ± 0.0568 | 0.0802 ± 0.0466 | 0.0996 ± 0.0313 | **0.1009 ± 0.0322** |
+| Active primitives | 4.914 ± 1.290 | 4.927 ± 1.420 | 4.967 ± 1.338 | 4.054 ± 0.840 | 4.181 ± 0.820 |
+| Radial error [mm] ↓ | 9.278 ± 7.967 | 10.296 ± 6.996 | 10.691 ± 8.018 | 11.000 ± 5.380 | **8.573 ± 3.062** |
+| Flatness | 0.414 ± 0.079 | 0.386 ± 0.084 | 0.386 ± 0.075 | 0.363 ± 0.050 | 0.374 ± 0.047 |
+| Scored frames | 80 | 80 | 79 | 80 | 80 |
+| Evaluated objects | 350 | 278 | 291 | 658 | 704 |
 
->**Note:.** *U²-Net was trained on GraspNet scenes 0-89, and scenes 90-99 may have been used to select `best.pth`, which would give it a slight bias. U²-Net does not apply `reject_flying_pixels`, so its 3D metrics also reflect that design choice. The temporal stability of the masks is not measured, because the GraspNet camera moves between views.*
+| Segmentation / cloud / cost metric | Geometric | U²-Net | U²-NetP | FastSAM-s | FastSAM-x |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Parameters [M] | 0.00 | 44.01 | 1.13 | 11.79 | 72.23 |
+| Peak VRAM, SQ active [MB] | 204.3 | 376.9 | 200.8 | 298.3 | 534.1 |
+| Segmenter FPS | 24.3 | 35.1 | 36.7 | 44.4 | 22.1 |
+| Segmenter latency p95 [ms] | 49.7 | 35.8 | 32.0 | 26.5 | 49.1 |
+| Foreground IoU ↑ | 0.649 ± 0.076 | 0.490 ± 0.229 | 0.585 ± 0.207 | 0.617 ± 0.127 | 0.714 ± 0.100 |
+| Foreground MAE ↓ | 0.144 ± 0.042 | 0.166 ± 0.077 | 0.136 ± 0.072 | 0.124 ± 0.047 | 0.096 ± 0.038 |
+| Instance overlap F ↑ | 0.422 ± 0.175 | 0.393 ± 0.170 | 0.429 ± 0.178 | 0.663 ± 0.107 | 0.689 ± 0.087 |
+| Instances F ≥ 0.75 ↑ | 0.247 ± 0.185 | 0.175 ± 0.134 | 0.180 ± 0.162 | 0.570 ± 0.152 | 0.615 ± 0.157 |
+| Cloud outlier ratio ↓ | 0.290 ± 0.202 | 0.220 ± 0.201 | 0.240 ± 0.197 | 0.035 ± 0.045 | 0.022 ± 0.032 |
+| Cloud completeness ↑ | 0.908 ± 0.085 | 0.838 ± 0.143 | 0.838 ± 0.150 | 0.810 ± 0.082 | 0.842 ± 0.066 |
+
+>**Note:.** *U²-Net was trained on GraspNet scenes 0-89, and scenes 90-99 may have been used to select `best.pth`, which would give it a slight bias. U²-Net does not apply `reject_flying_pixels`, so its 3D metrics also reflect that design choice. The temporal stability of the masks is not measured, because the GraspNet camera moves between views.
+
+To reproduce all five methods from the repository root (ROS sourced):
+
+```bash
+mkdir -p runs/sf-quality-full/legacy
+git show 7910c47^:src/intel_realsense/intel_realsense/u2net.py \
+  > runs/sf-quality-full/legacy/u2net.py
+PATH="$PWD/.venv/bin:$PATH" PYTHONPATH="src/intel_realsense:$PYTHONPATH" \
+  .venv/bin/python - \
+  --models geometric,u2net-v2,u2netp-v1,fastsam-s,fastsam-x --superflex \
+  --scenes 90-99 --stride 8 --size 640x480 --device cuda \
+  --sq-every 4 --sq-samples 4096 --sq-resolution 40 --sq-warmup 2 \
+  --warmup 5 --out runs/sf-quality-full <<'PY'
+from pathlib import Path
+import runpy
+import intel_realsense
+intel_realsense.__path__.append(str(Path('runs/sf-quality-full/legacy').resolve()))
+runpy.run_path('scripts/eval_segmentation.py', run_name='__main__')
+PY
+```

@@ -65,7 +65,7 @@ If you are a VPN user (personal or corporative) and you are working with a remot
 
 Use the repository's [VPN setup script](../scripts/ros2_vpn_setup.sh) on **both machines**. It discovers the local IPv4 address and interface from the system route to the remote IP; no addresses or interface names need to be edited in the script.
 
-**Prerequisites**: Bash, `ip` (iproute2), `ping` (iputils-ping), a sourced ROS 2 installation and a built workspace containing `install/setup.bash`. Install the CycloneDDS RMW if needed:
+Install the CycloneDDS RMW if needed:
 
 ```bash
 sudo apt install ros-jazzy-rmw-cyclonedds-cpp
@@ -75,29 +75,22 @@ After connecting the VPN, run these commands from the repository root, replacing
 
 ```bash
 # On host A: supply host B's reachable IPv4.
-source relative/path/to/ros2_vpn_setup.sh setup <HOST_B_IPV4>
+source relative/path/to/ros2_vpn_setup.sh setup <HOST_B_IPV4> <ROS_DOMAIN_ID>
 
 # On host B: supply host A's reachable IPv4.
-source relative/path/to/ros2_vpn_setup.sh setup <HOST_A_IPV4>
+source relative/path/to/ros2_vpn_setup.sh setup <HOST_A_IPV4> <ROS_DOMAIN_ID>
 ```
 
-The remote IP is mandatory and has **no default**. `ROS_DOMAIN_ID` defaults to **42** on each setup, even if the shell previously used another domain. To choose a different domain, supply a third argument on both hosts:
+The remote IP is mandatory and has **no default**. `ROS_DOMAIN_ID` is optional and defaults to **42** on each setup, even if the shell previously used another domain. To display your current machine setup, use the `status` option. To reset it, use the `reset` argument.
 
 ```bash
-source scripts/ros2_vpn_setup.sh setup <REMOTE_IPV4> 7
 source scripts/ros2_vpn_setup.sh status
 source scripts/ros2_vpn_setup.sh reset
-bash scripts/ros2_vpn_setup.sh --help
 ```
 
-Domain IDs must be decimal integers from 0 to 232. On Linux, prefer 0-101 to avoid overlap with ephemeral UDP ports; DDS participant counts and other domains can also cause port conflicts. Both hosts must use the same domain.
-
+#### Important notes
 - Use **`source`** for setup/reset so the current shell inherits the changes; executing them with `bash` is rejected.
-- Setup selects the route's `dev` and `src`, verifies the IP belongs to that interface, binds CycloneDDS to both that interface and address, and requires a successful ping from that source IP. Missing routes or blocked ICMP cause a nonzero return, even if UDP might otherwise work. A route and ping do **not** prove VPN use or DDS connectivity: verify the selected interface and source in the output.
 - The script loads the repository's `install/setup.bash`, writes `cyclonedds_config.xml` atomically in the repository root, exports the ROS/DDS settings, then starts the daemon after stopping the previous domain's daemon. Both paths are independent of the current directory; use an absolute script path when outside the repository.
-- `status` requires neither ROS 2 nor network access. It shows current settings and the XML referenced by a local-file `CYCLONEDDS_URI`; without an active URI it labels the repository XML as inactive.
-- `reset` takes no IP/domain, stops the current domain's daemon and clears the ROS/DDS variables, but **keeps the XML**. If ROS 2 is unavailable or daemon shutdown fails, it still clears the environment and returns an error.
-- Other failures return nonzero with diagnostics rather than closing the sourced shell. As with any sourced command, a caller's own `set -e` policy can exit on a nonzero return. Daemon startup failure leaves exported settings in place and explicitly reports incomplete setup.
 - Setup/reset affect only the current terminal and future child processes. Restart existing nodes and source setup in each terminal used for ROS 2.
 - Generated XML stays local and is ignored by Git. Never put particular host IPs into the script or committed examples.
 

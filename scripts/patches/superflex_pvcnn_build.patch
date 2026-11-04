@@ -1,0 +1,63 @@
+diff --git a/superflex/functional/backend.py b/superflex/functional/backend.py
+index f260903..e777b13 100644
+--- a/superflex/functional/backend.py
++++ b/superflex/functional/backend.py
+@@ -1,11 +1,41 @@
+ # https://github.dev/mit-han-lab/pvcnn/blob/master/modules/functional/backend.py
+ 
++import glob
+ import os
++import sysconfig
++
++# Local patch (thesis-project), same toolchain fix as superdec/superdec/functional/backend.py:
++# pip CUDA 13 nvcc, g++-13, C++20. The extension also gets its own name: torch's JIT loader
++# cannot import two extensions called `_pvcnn_backend` from different source paths in one
++# process (it bumps the name to `_v1` and then fails on PyInit), which breaks SuperDec and
++# SuperFlex running side by side in the comparison bench.
++_cuda_home = os.path.join(sysconfig.get_paths()['purelib'], 'nvidia', 'cu13')
++if os.path.isdir(_cuda_home):
++    os.environ['CUDA_HOME'] = _cuda_home
++    os.environ['PATH'] = os.path.join(_cuda_home, 'bin') + os.pathsep + os.environ.get('PATH', '')
++os.environ.setdefault('CXX', 'g++-13')
++
+ from torch.utils.cpp_extension import load
+ 
+ _src_path = os.path.dirname(os.path.abspath(__file__))
+-_backend = load(name='_pvcnn_backend',
+-                extra_cflags=['-O3', '-std=c++17'],
++
++_extra_ldflags = []
++_cuda_lib = os.path.join(_cuda_home, 'lib')
++
++if os.path.isdir(_cuda_lib) and not os.path.exists(os.path.join(_cuda_lib, 'libcudart.so')):
++    _versioned = sorted(glob.glob(os.path.join(_cuda_lib, 'libcudart.so.*')))
++    if _versioned:
++        _link_dir = os.path.join(_src_path, '.cudart_link')
++        os.makedirs(_link_dir, exist_ok=True)
++        _stub = os.path.join(_link_dir, 'libcudart.so')
++        if not os.path.islink(_stub):
++            os.symlink(_versioned[-1], _stub)
++        _extra_ldflags = [f'-L{_link_dir}', f'-Wl,-rpath,{_cuda_lib}']
++
++_backend = load(name='_pvcnn_backend_superflex',
++                extra_cflags=['-O3', '-std=c++20'],
++                extra_cuda_cflags=['-std=c++20'],
++                extra_ldflags=_extra_ldflags,
+                 sources=[os.path.join(_src_path,'src', f) for f in [
+                     'voxelization/vox.cpp',
+                     'voxelization/vox.cu',
+diff --git a/superflex/functional/src/bindings.cpp b/superflex/functional/src/bindings.cpp
+index a286572..bb22125 100644
+--- a/superflex/functional/src/bindings.cpp
++++ b/superflex/functional/src/bindings.cpp
+@@ -3,7 +3,9 @@
+ #include "interpolate/trilinear_devox.hpp"
+ #include "voxelization/vox.hpp"
+ 
+-PYBIND11_MODULE(_pvcnn_backend, m) {
++// Local patch (thesis-project): use the name passed to torch's load() instead of a hard-coded one,
++// so this build can coexist with SuperDec's `_pvcnn_backend` in one process.
++PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
+ m.def("trilinear_devoxelize_forward", &trilinear_devoxelize_forward,
+         "Trilinear Devoxelization forward (CUDA)");
+   m.def("trilinear_devoxelize_backward", &trilinear_devoxelize_backward,

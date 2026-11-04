@@ -7,6 +7,7 @@ measure changes here before they reach the robot.
 """
 import os
 import sys
+import time
 import warnings
 import cv2 as cv
 import numpy as np
@@ -639,21 +640,57 @@ def lm_stage(x, out, steps=5):
     return result, stats
 
 
+BACKENDS = ('superdec', 'superflex')
+
+# Checkpoint used when none is given, relative to the backend's repository folder.
+DEFAULT_CHECKPOINTS = {'superdec': os.path.join('checkpoints', 'normalized'),
+                       'superflex': os.path.join('checkpoints', 'robust')}
+
+
+class StageClock:
+    """Wall time per pipeline stage; with `sync`, queued CUDA work is waited for at every lap."""
+
+    def __init__(self, sync):
+        self.sync = sync
+        self.laps = {}
+        self.start = self.last = self._now()
+
+    def _now(self):
+        if self.sync:
+            torch.cuda.synchronize()
+        return time.perf_counter()
+
+    def lap(self, stage):
+        now = self._now()
+        self.laps[stage] = now - self.last
+        self.last = now
+
+    def total(self):
+        self.laps['total'] = self.last - self.start
+        return self.laps
+
+
 class SuperDecRunner:
     """
     Point clouds in, superquadrics out, in the frame the clouds arrived in.
 
     Defaults: denoise + complete + canonical + uniform, followed by the closed-form merge.
     `lm=True` adds a guarded Levenberg-Marquardt refinement after the merge (CUDA only).
+
+    A call runs `prepare_batch`, the network, the merge/LM refinement and `postprocess`, and
+    leaves the wall time of each stage in `last_timings` (seconds). Only with `profile` are
+    the stages synchronised with CUDA, so that GPU time is charged to the right stage; the node
+    leaves it off to avoid the stalls. `model` replaces the network, for tests.
     """
 
     def __init__(self, superdec_root, checkpoint_dir, device=None, denoise=True,
                  complete=True, canonical=True, uniform=True, merge=True, merge_tol=1.3,
                  merge_grid=5, merge_cap=192, merge_trim=0.01, merge_adjacency=0.05,
-                 lm=False, lm_steps=5, seed=0):
-        add_superdec_to_path(superdec_root)
+                 lm=False, lm_steps=5, seed=0, profile=False, model=None):
+        if superdec_root is not None:
+            add_superdec_to_path(superdec_root)
         self.device = device or ('cuda' if torch.cuda.is_available() else 'cpu')
-        self.model = load_model(checkpoint_dir, self.device)
+        self.model = self.load_network(checkpoint_dir) if model is None else model
         self.denoise = denoise
         self.complete = complete
         self.canonical = canonical
@@ -671,6 +708,12 @@ class SuperDecRunner:
         self.last_lm_stats = None
         self.seed = seed
         self.rng = np.random.default_rng(seed)
+        self.profile = profile
+        self.last_timings = None
+
+    def load_network(self, checkpoint_dir):
+        """Load the network; backends override this."""
+        return load_model(checkpoint_dir, self.device)
 
     def prepare(self, points, plane, frame):
         if self.denoise:
@@ -684,9 +727,8 @@ class SuperDecRunner:
         idx = self.rng.choice(points.shape[0], N_POINTS, replace=points.shape[0] < N_POINTS)
         return points[idx]
 
-    @torch.no_grad()
-    def __call__(self, clouds, plane=None):
-        """`clouds` is a list of (N, 3) arrays; returns one dict of primitives per cloud."""
+    def prepare_batch(self, clouds, plane):
+        """Preprocess and normalise every cloud into one (B, N_POINTS, 3) batch."""
         frame = canonical_rotation(plane[0]) if (self.canonical and plane is not None) else None
 
         batch, shifts, scales = [], [], []
@@ -697,19 +739,38 @@ class SuperDecRunner:
             scales.append(scale)
 
         x = torch.from_numpy(np.stack(batch)).float().to(self.device)
+        return x, shifts, scales, frame
+
+    @torch.no_grad()
+    def __call__(self, clouds, plane=None):
+        """`clouds` is a list of (N, 3) arrays; returns one dict of primitives per cloud."""
+        clock = StageClock(self.profile and torch.device(self.device).type == 'cuda')
+        x, shifts, scales, frame = self.prepare_batch(clouds, plane)
+        clock.lap('prepare')
+
         out = self.model(x)
         out = {k: v for k, v in out.items() if isinstance(v, torch.Tensor)}
+        clock.lap('network')
         if self.merge:
             # A fresh generator per call: the same cloud always merges the same way.
             out = merge_stage(x, out, np.random.default_rng(self.seed), self.merge_tol,
                               self.merge_grid, self.merge_cap, table_up(plane, frame),
                               self.merge_trim, self.merge_adjacency)
+            clock.lap('merge')
         if self.lm:
             out, self.last_lm_stats = lm_stage(x, out, self.lm_steps)
+            clock.lap('lm')
 
+        results = self.postprocess(out, shifts, scales, frame)
+        clock.lap('postprocess')
+        self.last_timings = clock.total()
+        return results
+
+    def postprocess(self, out, shifts, scales, frame):
+        """Keep each cloud's alive primitives, undoing the normalisation and canonical frame."""
         scale = np.asarray(scales)[:, None]
         results = []
-        for b in range(len(clouds)):
+        for b in range(len(scales)):
             alive = out['exist'][b, :, 0].cpu().numpy() > 0.5
             sizes = out['scale'][b].cpu().numpy()[alive] * scale[b]
             trans = out['trans'][b].cpu().numpy()[alive] * scale[b] + shifts[b]
@@ -718,6 +779,29 @@ class SuperDecRunner:
                 # Undo the canonical rotation so the primitives land back in the camera frame.
                 trans = trans @ frame
                 rotate = np.einsum('ij,pjk->pik', frame.T, rotate)
-            results.append({'scale': sizes, 'shape': out['shape'][b].cpu().numpy()[alive],
-                            'rotate': rotate, 'trans': trans})
+            result = {'scale': sizes, 'shape': out['shape'][b].cpu().numpy()[alive],
+                      'rotate': rotate, 'trans': trans}
+            result.update(self.extra_outputs(out, b, alive, scales[b]))
+            results.append(result)
         return results
+
+    def extra_outputs(self, out, b, alive, scale):
+        """Backend-specific outputs of cloud `b`, in metric units; SuperDec has none."""
+        return {}
+
+
+def make_runner(backend='superdec', repo_root='.', checkpoint_dir='', **kwargs):
+    """
+    Build the runner of `backend`, one of BACKENDS.
+
+    The backend's code lives in `<repo_root>/<backend>/`; an empty `checkpoint_dir` picks its
+    DEFAULT_CHECKPOINTS entry there. Other keyword arguments go to the runner.
+    """
+    if backend not in BACKENDS:
+        raise ValueError(f'unknown backend {backend!r}; choose from {BACKENDS}')
+    root = os.path.abspath(os.path.join(repo_root, backend))
+    checkpoint_dir = checkpoint_dir or os.path.join(root, DEFAULT_CHECKPOINTS[backend])
+    if backend == 'superflex':
+        from intel_realsense.superflex_utils import SuperFlexRunner
+        return SuperFlexRunner(root, checkpoint_dir, **kwargs)
+    return SuperDecRunner(root, checkpoint_dir, **kwargs)

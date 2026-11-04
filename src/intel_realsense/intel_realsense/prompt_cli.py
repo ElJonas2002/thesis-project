@@ -9,7 +9,7 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 
-FASTSAM_TOPIC = '/fastsam_node/prompt'
+FASTSAM_NODE_TOPIC = '/fastsam_node/prompt'
 CAPTURE_SERVICE = '/fastsam_node/capture'
 PROMPT_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
                         durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -18,9 +18,9 @@ PROMPT_QOS = QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE,
 class PromptCLI(Node):
     def __init__(self):
         super().__init__('prompt_cli')
-        self.prompt_pub = self.create_publisher(String, FASTSAM_TOPIC, PROMPT_QOS)
+        self.node_prompt_pub = self.create_publisher(String, FASTSAM_NODE_TOPIC, PROMPT_QOS)
         self.capture_cli = self.create_client(Trigger, CAPTURE_SERVICE)
-        self.get_logger().info(f"=== PromptCLI for FastSAM publishing on {FASTSAM_TOPIC} ===")
+        self.get_logger().info(f"=== PromptCLI for FastSAM publishing on {FASTSAM_NODE_TOPIC} ===")
         self.get_logger().info("    - Press 't' to write a prompt (comma-separated terms).")
         self.get_logger().info("    - Press 'c' to segment all objects in the scene.")
         self.get_logger().info("    - Press 's' to save RGB, depth, RANSAC-filtered and mask images.")
@@ -29,7 +29,7 @@ class PromptCLI(Node):
     def publish_prompt(self, prompt: str):
         msg = String()
         msg.data = prompt
-        self.prompt_pub.publish(msg)
+        self.node_prompt_pub.publish(msg)
         self.get_logger().info(f"Published prompt: {prompt if prompt else '(segment everything)'}")
 
     def request_capture(self):
@@ -83,7 +83,7 @@ class PromptCLI(Node):
             rclpy.spin_once(self, timeout_sec=0.0)
         # The latched sample dies with the process, so give FastSAM time to discover and receive it.
         for _ in range(20):
-            if self.prompt_pub.get_subscription_count() > 0:
+            if self.node_prompt_pub.get_subscription_count() > 0:
                 break
             rclpy.spin_once(self, timeout_sec=0.1)
         rclpy.spin_once(self, timeout_sec=0.5)

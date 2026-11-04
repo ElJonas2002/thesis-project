@@ -1,6 +1,6 @@
 # Thesis project logbook — 3D perception for VLA-driven robotic manipulation
 
-> **Last update**: 2026-10-22
+> **Last update**: 2026-11-04
 
 ## 1. Project goal
 
@@ -27,15 +27,19 @@ This thesis uses **superquadrics**: parametric shapes that cover boxes, spheres,
 | `rotation` | 3 (4 as quaternion) | orientation |
 | `translation` | 3 | centre position |
 
-A complex object becomes a handful of superquadrics: **300,000 points → ~50 numbers**, with closed-form inside-outside tests for collisions and grasp candidates.
+A complex object becomes a handful of superquadrics: **300,000 points → ~50 numbers**, with closed-form inside-outside tests for collisions and grasp candidates. 
 
-The network used for this conversion is **SuperDec** (ICCV 2025), a pretrained Transformer that takes a full cloud of $N$ points $(x,y,z)$ sampled from a closed *shell* and returns:
-1. a $P \times 12$ matrix with the 11 parameters of each of the $P$ predicted superquadrics plus an existence probability $\alpha$;
+These primitives, also also known as *rigid superquadrics*, have a serious limitation in the expressiveness of a complex object, because they can only represent an object using rigid figures like cubes, ellipsoids or spheres, which lack of adaptability for most shapes of the daily-life objects we can find. That's the reason why an extended group of superquadrics, known as *deformable superquadrics*, were chosen to represent a large variety of objects on a scene. The network used for this conversion is [**SuperFlex**](https://superflex3d.github.io/) (ECCV 2025), a pretrained Transformer that takes a full cloud of $N$ points $(x,y,z)$ sampled from a closed *shell* and returns:
+1. a $P \times 20$ matrix with the 19 parameters plus an existence probability $\alpha$ for each predicted superquadric;
 2. an $N\times P$ point-to-primitive assignment matrix.
+
+The other 8 parameters are obtained by applying two types of shape deformations to a single rigid primitive:
+- *tapering*: narrowing and widening the shape along a specific axis in the two other directions. Fedele, et. al. highlight that tapering the shape along $z$ axis on $x$- and $y$-directions is enough for an accurate representation. This leads to a **single pair parameters** $(\tau_x, \tau_y)$.
+- *bending*: curving a straight line to create an arc with curvature $k$. This is achieved by curving the line by $\alpha$ degrees along a specific axis. This process is required for the three spatial axes, resulting in **three pairs of parameters** $(k_x,\alpha_x)$, $(k_y,\alpha_y)$ and $(k_z,\alpha_z)$.
 
 ### Scope of this document
 
-The path from *"open the camera"* to *"publish one set of superquadrics per object, in the camera frame, inside ROS 2"*.
+The path from *"open the camera"* to *"publish one set of superquadrics per object, in the camera frame, inside Isaac Sim"*.
 
 ---
 
@@ -85,7 +89,7 @@ above[in_volume] = (points @ normal + offset) > self.plane_clearance
 
 **Problem:** stereo matching interpolates across depth discontinuities, producing "curtains" of points hanging between object and background.
 
-**Why it matters:** SuperDec normalises with `scale = 2 * max|p|`, so **a single outlier 10 cm away shrinks the whole cloud** to ~30% of its size.
+**Why it matters:** SuperFlex normalises with `scale = 2 * max|p|`, so **a single outlier 10 cm away shrinks the whole cloud** to ~30% of its size.
 
 **Solution:** a morphological gradient (max − min over a 3×3 window) with a **depth-dependent budget**, because D435 stereo error grows with $z^2$:
 
@@ -116,25 +120,18 @@ The geometric method cannot split **touching objects** (one blob). U²-Net was t
    - its area is < 30% of the image (`max_mask_ratio`; larger ones are table/background),
    - it has ≥ `min_blob_area` raised pixels,
    - more than 50% of its valid depth is above the table (`min_above_ratio`).
-3. **Optional text prompt** (CLIP ranking) applied *after* the filter, so CLIP only ranks plausible objects. Comma-separated terms; changeable at runtime via `ros2 param set`, the `~/prompt` topic, or the `t` key in the OpenCV window (`c` clears it).
+3. **Optional text prompt** (CLIP ranking) applied *after* the filter, so CLIP only ranks plausible objects. Comma-separated terms; changeable at runtime via `ros2 run intel_realsese prompt_cli`
 4. **Overlap resolution**: masks are painted largest first so nested (smaller) masks win; labels are intersected with the raised pixels and slivers < `min_blob_area` are dropped.
 
 #### Step 7 — Segmentation benchmark
 
-The script [eval_segmentation.py](../scripts/eval_segmentation.py) evaluates every method on GraspNet-1Billion (RealSense, scenes 90–99, 320 frames, 640×480) with UOIS metrics, point-cloud quality and the final superquadric error. Definitions and results can be found in [SQ_METRICS.md](metrics_sq/SQ_METRICS.md).
-
-**Conclusions:**
-
-- **FastSAM solves touching objects**: under-segmentation drops from 1.40 to 0.02 merged blobs per frame, and usable objects (%F ≥ 0.75) go from 25% to 62%.
-- **Outliers drop 13×** (0.290 → 0.022), which directly protects SuperDec's max-based normalisation.
-- The geometric method keeps the best **completeness** (0.908) and costs no GPU, but merges objects.
-- **FastSAM-x is the default**: best quality on every segmentation metric and the lowest superquadric error. FastSAM-s is the fallback when GPU budget is tight (2.3× faster, 2.6× less VRAM, +2.5 mm error).
+The script [eval_segmentation.py](../scripts/eval_segmentation.py) evaluates every method on GraspNet-1Billion (RealSense, scenes 90–99, 320 frames, 640×480) with UOIS metrics, point-cloud and superquadrics quality. Definitions and results can be found in [SQ_METRICS.md](metrics_sq/SQ_METRICS.md).
 
 ### 2.2 Shape abstraction: SuperDec
 
 #### Step 8 — Offline validation and preprocessing
 
-[superdec_offline.py](../scripts/superdec_offline.py) runs the `normalized` checkpoint on the clouds captured by the `~/snapshot` service of `fastsam_node` (`ros2 service call /fastsam_node/snapshot std_srvs/srv/Trigger`, which writes `snapshots/<timestamp>/objNN.ply` plus `plane.npz`), with switches to measure each preprocessing step. All preprocessing now lives in [superdec_utils.py](../src/intel_realsense/intel_realsense/superdec_utils.py), so the bench and the ROS node run **the same code path**. On a headless server `--export` writes the fitted meshes and the segmented clouds as PLY pairs to open elsewhere; `--viser` still serves them over port 8080.
+[superdec_offline.py](../scripts/superdec_offline.py) runs the `normalized` checkpoint on the clouds captured by the `~/snapshot` service of `fastsam_node` (which writes `snapshots/<timestamp>/objNN.ply` plus `plane.npz`). All preprocessing now lives in [superdec_utils.py](../src/intel_realsense/intel_realsense/superdec_utils.py), so the bench and the ROS node run **the same code path**. On a headless server `--export` writes the fitted meshes and the segmented clouds as PLY pairs to open elsewhere.
 
 | Switch | What it does | Why |
 |---|---|---|
@@ -142,14 +139,14 @@ The script [eval_segmentation.py](../scripts/eval_segmentation.py) evaluates eve
 | `--canonical` | Rotates the table normal to $+Y$ | Matches ShapeNet's y-up prior |
 | `--complete` | Closes the single-view shell with the table as floor | SuperDec was trained on closed mesh surfaces |
 | `--uniform` | Voxel downsample with binary-searched voxel size (~1.3 × 4096 points) | Equalises density between real and synthetic surfaces |
-| `--merge` | Closed-form primitive merging (Step 10) | Removes stacked/redundant primitives |
-| `--lm` | LM refinement after the merge (Step 10b), `--lm-steps` iterations | Polishes the merged fits |
+| `--merge` | Closed-form primitive merging (Step 10) | Removes stacked/redundant primitives (not applied by SuperFlex) |
+| `--lm` | LM refinement after the merge (Step 10b), `--lm-steps` iterations | Polishes the merged fits (not applied by SuperFlex) |
 
 **Metric correction.** "Fewer primitives = better" proved a **defective proxy**: visual inspection in viser showed flat slabs glued to the visible face. It was replaced by:
 
 $$\text{flatness} = \text{mean}\left(\frac{\text{min edge}}{\text{max edge}}\right)$$
 
-and, finally, by the **Solina-Bajcsy radial distance** from the cloud to the closest primitive (evaluated in log space to avoid overflow), which is the honest quality measure used everywhere now.
+and, finally, by the **Solina-Bajcsy radial distance** from the cloud to the closest primitive, which is the honest quality measure used everywhere now.
 
 **`--complete` (closed shell).** On a 64×64 height map over the plane: a floor point per occupied cell (30% of the input count) and walls along the silhouette border (60%), with **continuous** random heights and in-cell jitter. The first version used 12 fixed wall heights and produced ziggurat-like stacks, one slab per ring.
 
@@ -160,7 +157,7 @@ and, finally, by the **Solina-Bajcsy radial distance** from the cloud to the clo
 | `--canonical --denoise` | 8.66 mm | 5.83 mm | 5.84 mm |
 | **`+ --complete --uniform`** | **7.05 mm** | **2.82 mm** | **2.42 mm** |
 
-`--lm` (SuperDec's Levenberg-Marquardt refinement) gave no measurable gain (flatness 0.401 → 0.404) and is not used; it was later found to run before the merge and be discarded (see Step 10b). `--extrude` (solid fill) was superseded by `--complete`.
+`--lm` (SuperDec's Levenberg-Marquardt refinement) gave no measurable gain (flatness 0.401 → 0.404) and is not used; it was later found to run before the merge and be discarded (see Step 10b).
 
 #### Step 9 — Box bias refinement
 
@@ -173,13 +170,9 @@ and, finally, by the **Solina-Bajcsy radial distance** from the cloud to the clo
 | obj02 (cube) | 0.413 | **0.220** | box ✓ |
 | obj03 (cylinder) | 0.125 | **0.882** | round section ✓ |
 
-The objective separates cube from cylinder; **the bias is in the network**, which empirically justifies **fine-tuning SuperDec** as a thesis contribution.
+#### Step 10 — Closed-form primitive merging
 
-#### Step 10 — Closed-form primitive merging (adopted)
-
-> **Partly superseded by Step 10c (2026-10-22).** The PCA-only rotation, the mean/max centre and extents, the `cand / max(residual[a], residual[b])` criterion and the refit of all groups described below are retired. The idea (closed-form fit + grid over exponents, greedy pairwise merge over the network's assignment) is kept.
-
-Key observation: **9 of the 11 parameters have a closed-form estimate**. For a group of points, the centroid gives the translation, the PCA eigenvectors give the rotation and the per-axis maximum gives the extents. Only the two exponents and a global shrink factor need searching.
+**Key observation**: *9 of the 11 parameters have a closed-form estimate*. For a group of points, the centroid gives the translation, the PCA eigenvectors give the rotation and the per-axis maximum gives the extents. Only the two exponents and a global shrink factor need searching.
 
 `fit_groups` evaluates, for all groups in one batched kernel:
 - 3 shrink factors × 5 × 5 exponent pairs in $[0.1, 1.9]$,
@@ -212,8 +205,8 @@ The `--lm` result in Step 8 was misleading: LM ran *inside* the network forward,
 
 - Exponents are clamped to $[0.101, 1.899]$ first: the merge grid emits exactly 0.1/1.9, which LM's `logit((\varepsilon-0.1)/1.8)` maps to $\pm\infty$.
 - **Guard:** a primitive keeps the LM result only if it is finite and lowers the radial error on its own points, so LM can never worsen a fit.
-- CUDA only (`LMOptimizer` hard-codes `.cuda()`); on CPU it is disabled with a warning.
-- Upstream quirk: LM's coverage term zeroes the distance of assigned points, so it is ~constant and LM effectively minimises only the weighted radial residual.
+- **CUDA only (`LMOptimizer` hard-codes `.cuda()`)**: on CPU it is disabled with a warning.
+- **Upstream quirk**: LM's coverage term zeroes the distance of assigned points, so it is ~constant and LM effectively minimises only the weighted radial residual.
 
 Measured on snapshot `20261015_111823` (`--canonical --denoise --complete --uniform --merge`):
 
@@ -227,7 +220,7 @@ LM was accepted on every primitive. It mainly corrects extents, centre and orien
 
 #### Step 10c — Merge redesign
 
-**Problem (seen in RViz).** Without merge, the network's primitives reproduce the object (e.g. the cube) but are too many; with the Step 10 merge there are fewer primitives, but they deform into rounded blobs.
+**Problem.** Without merge, the network's primitives reproduce the object (e.g. the cube) but are too many; with the Step 10 merge there are fewer primitives, but they deform into rounded blobs.
 
 **Diagnosed causes in the Step 10 merge:**
 
@@ -237,7 +230,7 @@ LM was accepted on every primitive. It mainly corrects extents, centre and orien
 4. `ratio = cand / max(residual[a], residual[b])` with `residual[a] = cand` after each merge compounded the tolerance (~$1.15^k$); there was no adjacency check.
 5. Merge subsampling used the runner's shared `rng`, so it was not reproducible.
 
-**New design** ([superdec_utils.py](../src/intel_realsense/intel_realsense/superdec_utils.py): `fit_groups`, `merge_object`, `merge_stage`, `table_up`):
+**New design** (`fit_groups`, `merge_object`, `merge_stage`, `table_up`):
 
 - **Unmerged groups keep the network's parameters exactly.** Only merged groups are refitted (grid $2\cdot\text{grid}+3$, up to $4\cdot\text{cap}$ points).
 - **No dropped points.** Points of primitives with < 32 points or switched off are given to the nearest surviving leaf (the old merge left 0.7–1.3 % of points unassigned; now 0 %).
@@ -257,8 +250,6 @@ LM was accepted on every primitive. It mainly corrects extents, centre and orien
 | `merge_tol` [`--merge-tol`] | **1.3** (was 1.15) | Max ratio vs. the leaf ensemble, on fit **and** coverage (meaning changed) |
 | `merge_trim` [`--merge-trim`] | 0.01 | Quantile trimmed for axes, centre and extents of a merged primitive |
 | `merge_adjacency` [`--merge-adjacency`] | 0.05 | Max gap between primitives that may merge (normalised units) |
-
-**Bench.** [superdec_offline.py](../scripts/superdec_offline.py) now uses the runner's merge seeding, passes `up`, and reports per object the #sq before merge, coverage mean and p95 (mm; area-uniform mesh samples → nearest input point), chamfer, unassigned % and an optional `--json` dump. It needs the venv on `PATH` (ninja, for the PVCNN JIT extension): `export PATH=$PWD/.venv/bin:$PATH`.
 
 **Tests.** 24 pytest tests in [test_superdec_merge.py](../src/intel_realsense/test/test_superdec_merge.py) (CPU synthetic + 1 CUDA LM test): cube on table / free pose with seed, cylinder, uneven density + outliers, cube split in 2/4 (with/without noise) merges back, separate objects never merge, L-shape stays 2, curved chain does not collapse, unmerged groups keep network parameters exactly, orphan points reassigned, fallback when all groups are tiny, batch padding, determinism, area-weighted samples, `lm_stage` after merge. Plugin autoload must be disabled (the ROS `launch_testing` plugin needs `lark`, absent in the venv):
 
@@ -292,6 +283,85 @@ cd src/intel_realsense && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ../../.venv/bin/pytho
 - **Tried and rejected (no gain):** letting a leaf primitive "absorb" a union instead of refitting (bottle merged to 1 at `tol` 1.3, cube worse at 1.15); tail-mean coverage over the worst 20 % of area (bottle unchanged, cube sometimes 2).
 - **Limitations:** evidence is preliminary (one scene, 1 calibration + 3 held-out captures, a single run each with a non-deterministic network). `tol` trades parsimony vs. fidelity: the cube's final merge ratios (~1.15–1.3) overlap with the bottle's merges. See Open challenge E.
 
+#### Step 10d — SuperFlex backend
+
+[SuperFlex](https://github.com/GabrielTavernini/superflex) (ECCV 2026, MIT, `refs/superflex.pdf`) uses SuperDec's architecture with a wider output head. Each primitive gets **tapering** $\tau \in [-1, 1]^2$ and **bending** (curvature $k$ and angle $\alpha$ about z, x, y): 19 parameters instead of 11. The checkpoint used is `robust` (fine-tuned on partial clouds), with no test-time optimisation. In the current code, `superflex` is the default backend of `superdec_node` and `sq_launch.py`.
+
+| Stage | Main output |
+|---|---|
+| Setup | Upstream repo, build patch, checkpoints, GT meshes |
+| Deformable SQ maths | [deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py) |
+| Backend runner | [superflex_utils.py](../src/intel_realsense/intel_realsense/superflex_utils.py) |
+| F3 — Node integration | `backend` parameter, `~/superquadrics` topic |
+| Offline bench | `superdec_offline.py --backend superflex` |
+| F4 — Shared quality metrics | One Chamfer / F-score scorer for both backends |
+| F5 — Progress documentation | Metrics README and presentation updated |
+| F6 — Five-segmenter evaluation | SuperFlex scores on GraspNet for all front ends |
+
+**Setup.**
+
+```bash
+git clone https://github.com/GabrielTavernini/superflex.git && git -C superflex checkout 15b63b2
+git -C superflex apply ../scripts/patches/superflex_pvcnn_build.patch
+cd superflex && bash scripts/download_checkpoints.sh   # or only the gdown lines needed
+python setup_sampler.py build_ext --inplace && rm -rf build   # only for the parity tests
+```
+
+- **Checkpoints:** `superflex/checkpoints/{robust,superflex,unsup_robust,base}`. `base` is rigid, is not fetched by the script and keeps its config under `superdec:`.
+- **Build patch** ([superflex_pvcnn_build.patch](../scripts/patches/superflex_pvcnn_build.patch)): the same CUDA 13 / g++-13 / C++20 fix as `superdec/`, plus its own extension name (see the main [README](../README.md)). Inference needs no extra pip package.
+- **Smoke test** (RTX 4080 Laptop, 4096 points, snapshot `20261022_150609`): all five checkpoints give finite outputs. The network forward takes 6.5–9.5 ms (B=1) and 11.3–11.5 ms (B=4), with 146 MiB peak VRAM with all five loaded. SuperDec and SuperFlex can run in the same process. One capture only; not a comparison.
+- **Ground-truth meshes:** GraspNet object models from the Hugging Face mirror `DravenALG/GraspNet-1Billion` (`models.tar`, 12.8 GB) in `datasets/GraspNet-1Billion/models/000–087`. With the per-view 6D poses they give full-object ground truth for real RealSense captures.
+
+**Deformable superquadric maths** ([deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py)).
+
+- **Same distance as SuperFlex's training loss** (`superflex/loss/utils.py::sdf_batch`): radial distance $\lVert x_{local}\rVert\,(1 - F^{-\varepsilon_1/2})$, with the norm taken before undoing the deformation. It is not Euclidean once the primitive bends, so evaluation uses Euclidean Chamfer (F4).
+- **Stable bending.** SuperFlex divides by $k$, which loses the bend in float32 for small $k$. The maps are rewritten in terms of $kw$, so $k = 0$ is exactly the identity and float32 matches float64 to 2e-7.
+- **Rigid parity.** With $\tau = k = 0$ the results are bit-identical to `superdec_utils`, so both backends are scored by one code path.
+- **Units:** `bending_k` is in 1/length and is divided by the object scale when denormalising.
+- **Tests:** 16 in [test_deformable_sq.py](../src/intel_realsense/test/test_deformable_sq.py), including parity with SuperFlex's own code (these need the `superflex/` checkout and its built `fast_sampler`).
+- **Known issue (not fixed):** `superdec_utils.surface_samples` builds its grid in float32, so for boxy primitives ($\varepsilon \approx 0.1$) the pole and meridian vertices land on the wrong side and the mesh folds (test box area 3.757 vs. 3.620). `deformable_sq` avoids this (`POLE_EPS`). Fixing `superdec_utils` would change merge results and needs its own baseline.
+
+**Backend runner** ([superflex_utils.py](../src/intel_realsense/intel_realsense/superflex_utils.py)).
+
+- `make_runner(backend, repo_root='.', checkpoint_dir='', **kwargs)` returns a `SuperDecRunner` or a `SuperFlexRunner`. An empty `checkpoint_dir` selects `normalized` (SuperDec) or `robust` (SuperFlex).
+- The runner runs in stages: `prepare_batch` → network → merge/LM → `postprocess`. Each call stores per-stage times in `last_timings`; `profile=True` synchronises CUDA so the times are exact.
+- `SuperFlexRunner` uses the same preprocessing and adds `tapering` (P, 2), `bending_k` (P, 3) **in 1/m** and `bending_a` (P, 3) in rad, in (z, x, y) order. **Merge and LM are forced off**, because they fit rigid shapes and would drop the deformations.
+- The refactored `SuperDecRunner` is bit-identical to the previous code in 6 configurations (recorded network output, snapshot `20261022_150609`).
+- **Tests:** 8 in [test_superflex_runner.py](../src/intel_realsense/test/test_superflex_runner.py). The CUDA tests need the venv on `PATH` as an **absolute** path:
+
+  ```bash
+  cd src/intel_realsense && PATH=$(realpath ../../.venv/bin):$PATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ../../.venv/bin/python -m pytest test/test_superflex_runner.py
+  ```
+
+**Node integration** ([superdec_node.py](../src/intel_realsense/intel_realsense/superdec_node.py), [sq_launch.py](../src/intel_realsense/launch/sq_launch.py)).
+
+- New parameters / launch args `backend` and `checkpoint_dir` (empty = backend default). With `superflex`, the `merge*` / `lm*` parameters are ignored.
+- **New topic `~/superquadrics`** (`sensor_msgs/PointCloud2`, one 84-byte record per primitive; layout in §3). A `PointCloud2` keeps the header (frame, stamp) and needs no new interface package on the Windows/WSL client. A typed message remains the long-term option (§6).
+- **Markers** are drawn with `deformable_sq.surface_mesh`, so SuperFlex primitives appear deformed in RViz.
+- **Tests:** 4 in [test_superdec_node.py](../src/intel_realsense/test/test_superdec_node.py) (ROS sourced).
+- **ROS 2 check** (snapshot replay, single run): both backends publish one record per marker, in the input frame. Warm service time for 4 objects: SuperFlex 0.07–0.08 s, SuperDec 0.15–0.17 s.
+- The installed package is a copy: run `colcon build --packages-select intel_realsense` before `ros2 launch intel_realsense sq_launch.py`.
+
+**Offline bench** ([superdec_offline.py](../scripts/superdec_offline.py)).
+
+- `--backend {superdec,superflex}` (default `superdec`); an empty `--checkpoint-dir` selects the backend default.
+- With `superflex`, `--merge` and `--lm` are ignored with a message.
+- The radial error is deformation-aware. The report adds `|taper|max` and `|k|max` (1/m), also in `--json`.
+
+  ```bash
+  python scripts/superdec_offline.py --backend superflex --canonical --denoise --complete --uniform --json runs/sf.json
+  ```
+
+**Five-segmenter evaluation.**
+
+- **Setup:** `eval_segmentation.py` with SuperFlex `robust` on all five front ends (geometric, U²-Net, U²-NetP, FastSAM-s/x). GraspNet RealSense scenes 90–99, stride 8, 640×480: **1,600 frames** (320 per method). SQ on every 4th frame; canonical + denoise + complete + uniform; RTX 4080 Laptop.
+- **Coverage:** 399 scored batches, 2,281 matched objects. One U²-NetP frame (scene 91, view 192) had no instances; SuperFlex never returned an empty prediction.
+- **Result:** FastSAM-x + SuperFlex is best on every quality metric: Chamfer-L1 **10.343 ± 1.957 mm**, Chamfer-L2 **324.181 ± 277.768 mm²**, radial error **8.573 ± 3.062 mm**, F-score **0.1009 ± 0.0322** (frame means ± std; no significance test, no paired SuperDec run).
+- **Note:** the U²-Net module removed in `7910c47` was restored from `7910c47^` only inside ignored run artifacts; no source changes were made.
+- **Data:** CSVs in [metrics_sq/20261103_superflex](metrics_sq/20261103_superflex/); original CSVs untouched; combined table in the [metrics README](metrics_sq/README.md). Consistency checks on the CSVs passed.
+
+**Pending:** paired SuperDec vs. SuperFlex experiment, full-object occupancy GT, and repeated isolated timing.
+
 ### 2.3 ROS 2 integration
 
 #### Step 11 — `superdec_node`
@@ -304,7 +374,7 @@ cd src/intel_realsense && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ../../.venv/bin/pytho
 - **Output frame**: the canonical rotation and normalisation are undone, so primitives land back in the camera frame.
 - **Triggering**: a 1 Hz timer plus an on-demand `~/decompose` service. Inputs use a reentrant callback group and the work a mutually exclusive one, under a `MultiThreadedExecutor`, so new clouds keep arriving while inference runs. A failed frame is logged without killing the node.
 - **Merge parameters**: `merge`, `merge_tol` (1.3), `merge_grid` (5), `merge_cap` (192), `merge_trim` (0.01), `merge_adjacency` (0.05), `lm` (false), `lm_steps` (5); all exposed in the launch file. See Step 10c.
-- **Visualisation**: `MarkerArray` on `~/primitives`, one `TRIANGLE_LIST` per primitive (12 × 24 parametric grid shared by all primitives), a `DELETEALL` first, and golden-angle colours per instance.
+- **Visualisation**: `MarkerArray` on `~/primitives`, one `TRIANGLE_LIST` per primitive (since F3 built by `deformable_sq.surface_mesh` in the primitive's frame, $(R+1) \times (2R+1)$ grid with `resolution` $R$ = 12, deformed for SuperFlex), a `DELETEALL` first, and golden-angle colours per instance. The parameters themselves go out on `~/superquadrics` (§3).
 
 #### Step 12 — Launch file
 
@@ -320,7 +390,7 @@ Prompting used to require the OpenCV window (`t` key) and a dedicated `gnome-ter
 - `fastsam_node` no longer blocks on `input()`; the window keeps only `q` (quit) and `s` (save). The `gnome-terminal` prefix was removed from the launch file.
 - The topic is the entry point for a future VLA module that decomposes complex instructions into FastSAM prompts without pausing segmentation.
 
-#### Step 14: Windows Support
+#### Step 14 — Windows Support
 Since Isaac Sim runs locally on a Windows machine at the lab and it will be the simulator needed to develop tests and model trainings, a Windows support for the code was required. See the [Windows initial setup guide](WINDOWS_SETUP.md) for more details about the implementation.
 
 #### Step 15 — Headless figure capture
@@ -332,6 +402,21 @@ To document the pipeline stages without a display, `fastsam_node` exposes a `~/c
 - `3_ransac_filtered.png`: colour frame keeping only the pixels raised more than `plane_clearance` above the RANSAC table plane (after flying-pixel rejection).
 - `4_masks.png`: the FastSAM masks that passed the table filter (and the CLIP prompt, if any) blended over the colour frame.
 - `info.txt`: prompt, mask count, depth colormap range and plane coefficients, for figure captions.
+
+#### Steps 16–18 — Two-camera calibration and fusion (discarded)
+
+To complete the single-view clouds (challenge A), a second D435 was placed facing the first one across the table. The work covered ChArUco extrinsic calibration (`calibrate_extrinsics`, Step 16), an RViz overlay of both views (Step 17) and a fusion node (`fastsam_fusion_node`, Step 18) that matched instances across views and fed one fused cloud to `superdec_node`. Design, results and open issues are archived in [MULTICAM_SESION.md](MULTICAM_SESION.md).
+
+**Discarded (2026-11): the pipeline stays single-camera.** Reasons:
+
+- **SuperFlex removes the need.** The `robust` checkpoint (Step 10d) is fine-tuned on partial clouds, so one view is enough. The second camera was a workaround for SuperDec, which was trained on closed shapes.
+- **Recalibration burden.** The extrinsics must be redone whenever either camera moves (~6 board stations per run).
+- **Unreliable calibration.** Accepted only provisionally (rotation spread 0.511° vs. 0.5° limit); two runs differed by ~3 cm / 2.9° without explanation; the back camera reads depth ~1–1.6 % short.
+- **Never tested on the real rig.** Validated only offline on GraspNet, with views ≤ ~94° apart vs. ~180° on the rig.
+- **Cost and limits.** ~300 ms per frame pair vs. 107 ms single-view; ~2.3 Hz end-to-end with SuperDec; no hardware sync, so static scenes only.
+- **Integration overhead.** Each extra camera would also need its own mount and calibration to the robot base frame.
+
+No single-view vs. fused SuperDec comparison was recorded. The calibration and fusion code is kept locally but is git-ignored and no longer registered in `setup.py`.
 
 ## 3. Current architecture
 
@@ -363,17 +448,20 @@ flowchart TD
     LAB --> T2[~/foreground/points<br/>x,y,z,instance]
     RANSAC --> T3[~/foreground/plane<br/>latched]
 
-    subgraph SD[superdec_node, 1 Hz or on demand]
-        PRE[denoise → complete → canonical → uniform<br/>batched K×4096×3] --> NET[SuperDec]
-        NET --> MERGE[Closed-form merge]
+    subgraph SD[superdec_node, timer or on demand]
+        PRE[denoise → complete → canonical → uniform<br/>batched K×4096×3] --> NET[SuperDec or SuperFlex<br/>param backend]
+        NET --> MERGE[Closed-form merge<br/>SuperDec only]
         MERGE --> BACK[Back to camera frame]
     end
 
     T2 --> PRE
     T3 --> PRE
     BACK --> MK[~/primitives<br/>MarkerArray]
-    MK -.pending.-> VLA[VLA / grasp planner<br/>Franka Emika]
+    BACK --> SQ[~/superquadrics<br/>PointCloud2 records]
+    SQ -.pending.-> VLA[VLA / grasp planner<br/>Franka Emika]
 ```
+
+The pipeline is single-camera. The two-camera fusion variant (`fastsam_fusion_node`, `sq_launch.py fusion:=true`) was discarded; see Steps 16–18 and [MULTICAM_SESION.md](MULTICAM_SESION.md).
 
 ### `fastsam_node` interface
 
@@ -385,13 +473,23 @@ flowchart TD
 | `~/prompt` (sub, latched) | `std_msgs/String` | Comma-separated text prompt (from `prompt_cli` or the VLA) |
 | `~/snapshot` (srv) | `std_srvs/Trigger` | Dumps the latest instance cloud to `snapshots/<timestamp>/objNN.ply` + `plane.npz` for the offline bench |
 | `~/capture` (srv) | `std_srvs/Trigger` | Saves RGB, depth, RANSAC-filtered and mask-overlay PNGs of the latest frame to `captures/<timestamp>/` |
- 
+
 ### `superdec_node` interface
 
 | Topic / service | Type | Content |
 |---|---|---|
-| `~/primitives` (pub) | `visualization_msgs/MarkerArray` | One mesh per superquadric |
-| `~/decompose` (srv) | `std_srvs/Trigger` | Run SuperDec on the latest cloud |
+| `~/primitives` (pub) | `visualization_msgs/MarkerArray` | One mesh per superquadric (deformed for SuperFlex), for RViz |
+| `~/superquadrics` (pub) | `sensor_msgs/PointCloud2` | One record per superquadric, input cloud's header (layout below) |
+| `~/decompose` (srv) | `std_srvs/Trigger` | Run the selected backend on the latest cloud |
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `backend` | `superflex` | `superdec` (rigid + merge) or `superflex` (tapered/bent; `merge*` and `lm*` are ignored) |
+| `checkpoint_dir` | `''` | Empty → `superdec/checkpoints/normalized` or `superflex/checkpoints/robust` (relative to the working directory, which must be the repo root) |
+
+Plus the preprocessing, merge and LM parameters of Steps 8–10c, `resolution`, `rate`, `min_points`, `max_instances`, `device`, `verbose`.
+
+**`~/superquadrics` layout** (`point_step` 84, little-endian, `height` 1, `width` = number of primitives; read it by field name): `x y z` centre (m), `qx qy qz qw` orientation, `sx sy sz` half-axes (m), `eps_prof eps_sect`, `taper_x taper_y`, `bend_k_z bend_k_x bend_k_y` curvature (1/m), `bend_a_z bend_a_x bend_a_y` angle (rad), all `FLOAT32`, then `instance` (`INT32`, the label of `~/foreground/points`). Deformation fields are 0 for SuperDec. A point $p$ of the canonical surface maps to $R\,B_z(B_x(B_y(T(p)))) + t$, see [deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py).
 
 ---
 
@@ -434,11 +532,9 @@ For a perception module feeding a planner, latency dominates. The Adam refinemen
 
 ## 5. Open challenges
 
-### A — Partial clouds (mitigated, not solved)
+### A — Partial clouds (mitigated)
 
 SuperDec expects closed shells; a single view gives only the visible face. `--complete` assumes a vertical prism over the silhouette, which fails for concave objects, handles and overhangs.
-
-**Possible solution: multi-view TSDF fusion** (`open3d.pipelines.integration.ScalableTSDFVolume`). It is the only option that adds **real observations** instead of better-phrased assumptions:
 
 | Problem | How TSDF addresses it |
 |---|---|
@@ -447,28 +543,11 @@ SuperDec expects closed shells; a single view gives only the visible face. `--co
 | Box bias | A full cylinder has an *observed* circular section |
 | Flying pixels | Edge artefacts are inconsistent across views and average out |
 
-**Prerequisite:** a calibrated TF between the camera and a fixed frame (e.g. hand-eye calibration on the Franka).
+**Status (2026-11-04):** multi-camera work is **discarded** (Steps 16–18, [MULTICAM_SESION.md](MULTICAM_SESION.md)); TSDF fusion (`open3d.pipelines.integration.ScalableTSDFVolume`) was not pursued. The single-view input is now handled by SuperFlex `robust`, fine-tuned on partial clouds (Step 10d). How well it recovers hidden faces on real captures has not been measured separately.
 
-### B — Box bias of SuperDec
-
-Without per-primitive refinement, cube and cylinder still receive similar `eps_sect`. The Step 10 experiment justifies **fine-tuning SuperDec on partial, tabletop-like clouds** (e.g. GraspNet object meshes) as the root-cause fix.
-
-### C — Segmentation quality ceiling
+### B — Segmentation quality ceiling
 
 Even FastSAM-x yields only 62% of objects with F ≥ 0.75 and 0.84 completeness. Low completeness means cropped objects (e.g. `plane_clearance` cutting the base), which SuperDec turns into wrong extents.
-
-
-### D — Integration with the VLA
-
-Primitives are only published as `MarkerArray` for RViz. A typed message (per instance: scale, exponents, pose) and a fixed robot base frame are needed before the VLA or a grasp planner can consume them.
-
-### E — Merge tolerance and reproducibility (Step 10c)
-
-- **Bottle over-merge**: at `merge_tol` 1.3 the bottle merges 3 → 2 (+0.87 mm recon, coverage p95 8.30 → 15.20 mm). A single `tol` cannot separate it from the cube, whose final merge ratios (~1.15–1.3) overlap with the bottle's.
-- **Preliminary evidence**: one scene, 1 calibration + 3 held-out captures, one run each. A larger, multi-scene evaluation is pending.
-- **SuperDec forward is non-deterministic on CUDA**: the merge is reproducible for a given network output, but frame-to-frame variation remains upstream.
-- `complete_shell` still uses the runner's shared `rng` (not reseeded per call).
-- Pre-existing lint debt (pep257/flake8) in `superdec_utils.py` and `sq_launch.py` is unchanged.
 
 ---
 
@@ -478,23 +557,25 @@ Primitives are only published as `MarkerArray` for RViz. A typed message (per in
 |---|---|
 | Geometric background removal (depth + RANSAC) | ✅ |
 | Depth-scaled flying-pixel rejection | ✅ |
-| Colour-guided mask refinement | ✅ |
+| Colour-guided mask refinement | ✅ (Geometric method only) |
 | U²-Net training and fine-tuning (GraspNet) | ✅ (benchmark only) |
 | FastSAM + table-geometry segmentation | ✅ adopted |
 | Segmentation benchmark on GraspNet-1Billion | ✅ |
 | Touching objects | ✅ solved by FastSAM |
-| SuperDec build against torch 2.14 | ✅ |
 | Offline SuperDec bench + radial-error metric | ✅ (snapshot service + PLY export) |
-| Adam refinement of primitives | ⚠️ implemented and retired (56 s) |
 | Closed-form primitive merging | ✅ (0.13 s; redesigned in Step 10c, ~0.5–0.67 s for 4 objects) |
 | Merge unit tests (`test_superdec_merge.py`, 24 tests) | ✅ |
-| Bottle over-merge at `merge_tol` 1.3 | ⬜ pending (challenge E) |
-| Multi-scene evaluation of the merge | ⬜ pending |
-| Deterministic `complete_shell` sampling | ⬜ pending |
 | `superdec_node` with batching and markers | ✅ |
 | Launch file `sq_launch.py` | ✅ |
 | Headless prompting (`prompt_cli`) | ✅ |
-| Typed superquadric message + robot-frame TF | ⬜ pending |
+| Two-camera calibration and fusion (Steps 16–18) | ❌ discarded: single camera + SuperFlex `robust` ([MULTICAM_SESION.md](MULTICAM_SESION.md)) |
+| Typed superquadric message + robot-frame TF | ⬜ pending (interim: `~/superquadrics` PointCloud2 records) |
+| SuperFlex integration into pipeline | ✅  |
+| SuperFlex metric evaluation and documentation| ✅ (2026-11-03) |
+| Primitives and parameters publication to Isaac Sim | ⬜ pending |
+| VLA selection | ⬜ pending|
+| VLA policy modification to receive primitives parameters| ⬜ pending|
+| VLA training and evaluation with RL | ⬜ pending |
 | Grasp planning / VLA integration | ⬜ pending |
 
 ---

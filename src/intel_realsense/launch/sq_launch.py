@@ -1,10 +1,17 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition, UnlessCondition
 from launch_ros.actions import Node
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 def generate_launch_description():
     # 1. Declare launch arguments
+    # 1.0 Pipeline mode
+    arg_fusion = DeclareLaunchArgument(
+        'fusion', default_value='false',
+        description='Two cameras (camera/front + camera/back): run fastsam_fusion_node as '
+                    'fastsam_front and feed its fused cloud to superdec_node. Needs the '
+                    'front_link -> back_link TF from calibrate_extrinsics')
     # 1.1 FastSAM node arguments
     arg_fastsam_model = DeclareLaunchArgument('model', default_value='FastSAM-x.pt',
                                               description='FastSAM model file (two options: FastSAM-x.pt (default) or FastSAM-s.pt)')
@@ -22,6 +29,13 @@ def generate_launch_description():
                                             description='OpenCV debug window')
     
     # 1.2 SuperDec node arguments
+    arg_backend = DeclareLaunchArgument('backend', default_value='superflex',
+                                        description='superdec_node network: superdec or superflex '
+                                                    '(deformable; merge and lm are not applied)')
+    arg_checkpoint_dir = DeclareLaunchArgument('checkpoint_dir', default_value='',
+                                               description='Checkpoint folder; empty picks the '
+                                                           'default of the backend '
+                                                           '(normalized / robust)')
     arg_canonical = DeclareLaunchArgument('canonical', default_value='true',
                                                description='Enable canonical mode for superdec_node')
     arg_denoise = DeclareLaunchArgument('denoise', default_value='true',
@@ -75,6 +89,8 @@ def generate_launch_description():
     show_window = LaunchConfiguration('show_window')
 
     superdec_verbose = LaunchConfiguration('verbose')
+    backend = LaunchConfiguration('backend')
+    checkpoint_dir = LaunchConfiguration('checkpoint_dir')
     canonical = LaunchConfiguration('canonical')
     denoise = LaunchConfiguration('denoise')
     uniform = LaunchConfiguration('uniform')
@@ -93,29 +109,46 @@ def generate_launch_description():
     max_instances = LaunchConfiguration('max_instances')
 
     device = LaunchConfiguration('device')
+    fusion = LaunchConfiguration('fusion')
+    # superdec_node subscribes to /fastsam_node/...; in fusion mode those come from fastsam_front.
+    fastsam_name = PythonExpression(["'fastsam_front' if '", fusion, "'.lower() == 'true' else 'fastsam_node'"])
 
     # 3. Declare nodes and assign parameters to them
+    fastsam_parameters = [{'model': fastsam_model,
+                           'img_size': image_size,
+                           'conf': confidence,
+                           'iou': iou,
+                           'device': device,
+                           'prompt': prompt,
+                           'freeze_plane': freeze_plane,
+                           'show_window': show_window,
+                           'snapshot_min_points': min_points}]
     fastsam_node = Node(
             package='intel_realsense',
             executable='fastsam_node',
             name='fastsam_node',
             output='screen',
-            parameters=[{'model': fastsam_model, 
-                         'img_size': image_size, 
-                         'conf': confidence, 
-                         'iou': iou, 
-                         'device': device, 
-                         'prompt': prompt, 
-                         'freeze_plane': freeze_plane, 
-                         'show_window': show_window,
-                         'snapshot_min_points': min_points}])
+            condition=UnlessCondition(fusion),
+            parameters=fastsam_parameters)
+
+    fastsam_fusion_node = Node(
+            package='intel_realsense',
+            executable='fastsam_fusion_node',
+            name='fastsam_front',
+            output='screen',
+            condition=IfCondition(fusion),
+            parameters=fastsam_parameters)
     
     superdec_node = Node(
             package='intel_realsense',
             executable='superdec_node',
             name='superdec_node',
             output='screen',
+            remappings=[('/fastsam_node/foreground/points', ['/', fastsam_name, '/foreground/points']),
+                        ('/fastsam_node/foreground/plane', ['/', fastsam_name, '/foreground/plane'])],
             parameters=[{'verbose': superdec_verbose, 
+                         'backend': backend,
+                         'checkpoint_dir': checkpoint_dir,
                          'device': device, 
                          'canonical': canonical, 
                          'denoise': denoise, 
@@ -136,6 +169,7 @@ def generate_launch_description():
     
     # 4. Return the launch description with all declared arguments and nodes
     return LaunchDescription([
+        arg_fusion,
         arg_fastsam_model,
         arg_image_size,
         arg_confidence,
@@ -146,6 +180,8 @@ def generate_launch_description():
         arg_canonical,
         arg_denoise,
         arg_superdec_verbose,
+        arg_backend,
+        arg_checkpoint_dir,
         arg_uniform,
         arg_complete,
         arg_merge,
@@ -163,5 +199,6 @@ def generate_launch_description():
         arg_device,
 
         fastsam_node,
+        fastsam_fusion_node,
         superdec_node,
     ])

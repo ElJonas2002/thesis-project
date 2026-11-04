@@ -5,10 +5,13 @@ Kept as a separate node on purpose: loading torch/CUDA and running inference tak
 hundreds of milliseconds, which would stall the 30 Hz image pipeline if it lived inside
 the synchronised image callback. This node works off the latest cloud at its own rate.
 
-    ros2 run intel_realsense superdec_node
+The network is chosen with `backend`: `superdec` (default, rigid primitives followed by the
+closed-form merge) or `superflex` (tapered and bent primitives, no merge). Both publish the
+same markers and the same `~/superquadrics` records.
+
+    ros2 run intel_realsense superdec_node --ros-args -p backend:=superflex
     ros2 service call /superdec_node/decompose std_srvs/srv/Trigger
 """
-import os
 import time
 import numpy as np
 import rclpy
@@ -17,15 +20,27 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from geometry_msgs.msg import Point
-from sensor_msgs.msg import PointCloud2
+from sensor_msgs.msg import PointCloud2, PointField
 from std_msgs.msg import ColorRGBA, Float64MultiArray
 from std_srvs.srv import Trigger
+import torch
 from visualization_msgs.msg import Marker, MarkerArray
-from intel_realsense.superdec_utils import SuperDecRunner
+from intel_realsense.deformable_sq import surface_mesh
+from intel_realsense.superdec_utils import make_runner
 
 POINT_STEP = 16
 POINTCLOUD_TOPIC = '/fastsam_node/foreground/points'
 PLANE_TOPIC = '/fastsam_node/foreground/plane'
+
+# One record per superquadric on ~/superquadrics, in the frame of the input cloud:
+# centre (m), orientation quaternion, half-axes (m), exponents (profile, section), tapering
+# (dimensionless), bending curvature (1/m) and angle (rad) per axis in SuperFlex's (z, x, y)
+# order, then the instance id. Deformation fields are 0 for rigid (SuperDec) primitives.
+SUPERQUADRIC_FIELDS = ('x', 'y', 'z', 'qx', 'qy', 'qz', 'qw', 'sx', 'sy', 'sz',
+                       'eps_prof', 'eps_sect', 'taper_x', 'taper_y',
+                       'bend_k_z', 'bend_k_x', 'bend_k_y', 'bend_a_z', 'bend_a_x', 'bend_a_y')
+SUPERQUADRIC_DTYPE = np.dtype([(name, '<f4') for name in SUPERQUADRIC_FIELDS]
+                              + [('instance', '<i4')])
 
 
 def decode_cloud(msg):
@@ -36,38 +51,62 @@ def decode_cloud(msg):
     return data[:, :3].astype(np.float64), data[:, 3].astype(np.int32)
 
 
-def surface_topology(resolution):
+def local_triangles(result, resolution):
     """
-    Parameter grid and triangle indices, built once and reused by every primitive.
+    Triangle soup of every primitive in its own frame, (P, 3 F, 3).
+
+    The marker pose carries the rigid transform, so only scale, shape and the deformations
+    shape the mesh; the poles collapse into zero-area triangles.
     """
-    eta, omega = np.meshgrid(np.linspace(-np.pi / 2, np.pi / 2, resolution),
-                             np.linspace(-np.pi, np.pi, 2 * resolution), indexing='ij')
-    index = np.arange(eta.size).reshape(eta.shape)
-    quads = np.stack([index[:-1, :-1], index[1:, :-1], index[1:, 1:], index[:-1, 1:]],
-                     axis=-1).reshape(-1, 4)
-    triangles = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]]).ravel()
-    return eta.ravel(), omega.ravel(), triangles
+    params = {k: torch.as_tensor(v, dtype=torch.float64) for k, v in result.items()
+              if k not in ('rotate', 'trans')}
+    count = params['scale'].shape[0]
+    params['rotate'] = torch.eye(3, dtype=torch.float64).expand(count, 3, 3)
+    params['trans'] = torch.zeros(count, 3, dtype=torch.float64)
+    vertices, faces = surface_mesh(params, resolution)
+    return vertices[:, faces.flatten()].numpy()
 
 
-def signed_pow(values, exponent):
-    """Real-valued power that keeps the sign, as the superquadric parameterisation needs."""
-    return np.sign(values) * np.abs(values) ** exponent
+def superquadric_records(labels, results):
+    """Pack every primitive of every instance into one SUPERQUADRIC_DTYPE array."""
+    rows = []
+    for label, result in zip(labels, results):
+        count = result['scale'].shape[0]
+        record = np.zeros(count, SUPERQUADRIC_DTYPE)
+        for i, axis in enumerate('xyz'):
+            record[axis] = result['trans'][:, i]
+            record['s' + axis] = result['scale'][:, i]
+        quaternions = np.array([quaternion_from_matrix(r) for r in result['rotate']])
+        quaternions = quaternions.reshape(count, 4)
+        for i, name in enumerate(('qx', 'qy', 'qz', 'qw')):
+            record[name] = quaternions[:, i]
+        record['eps_prof'], record['eps_sect'] = result['shape'][:, 0], result['shape'][:, 1]
+        if 'tapering' in result:
+            record['taper_x'] = result['tapering'][:, 0]
+            record['taper_y'] = result['tapering'][:, 1]
+        if 'bending_k' in result:
+            for i, axis in enumerate('zxy'):
+                record['bend_k_' + axis] = result['bending_k'][:, i]
+                record['bend_a_' + axis] = result['bending_a'][:, i]
+        record['instance'] = label
+        rows.append(record)
+    return np.concatenate(rows) if rows else np.zeros(0, SUPERQUADRIC_DTYPE)
 
 
-def surface_points(scale, shape, eta, omega, triangles):
-    """
-    Superquadric surface in its own frame, expanded into a triangle soup.
-
-    x and y carry the cross-section exponent and z the profile one, matching the
-    inside-outside function the fitter minimises.
-    """
-    e_prof, e_sect = float(shape[0]), float(shape[1])
-    profile_c, profile_s = signed_pow(np.cos(eta), e_prof), signed_pow(np.sin(eta), e_prof)
-    section_c, section_s = signed_pow(np.cos(omega), e_sect), signed_pow(np.sin(omega), e_sect)
-    vertices = np.stack([scale[0] * profile_c * section_c,
-                         scale[1] * profile_c * section_s,
-                         scale[2] * profile_s], axis=1)
-    return vertices[triangles]
+def superquadric_cloud(header, records):
+    """Wrap SUPERQUADRIC_DTYPE records into an unordered PointCloud2 (one point per primitive)."""
+    types = {np.dtype('<f4'): PointField.FLOAT32, np.dtype('<i4'): PointField.INT32}
+    msg = PointCloud2()
+    msg.header = header
+    msg.height, msg.width = 1, records.shape[0]
+    msg.fields = [PointField(name=name, offset=offset, datatype=types[dtype], count=1)
+                  for name, (dtype, offset) in SUPERQUADRIC_DTYPE.fields.items()]
+    msg.is_bigendian = False
+    msg.point_step = SUPERQUADRIC_DTYPE.itemsize
+    msg.row_step = msg.point_step * msg.width
+    msg.is_dense = True
+    msg.data = records.tobytes()
+    return msg
 
 
 def quaternion_from_matrix(rotation):
@@ -119,37 +158,41 @@ class SuperDecNode(Node):
         self.declare_parameter('lm', False)
         self.declare_parameter('lm_steps', 5)
         self.declare_parameter('verbose', False)
+        self.declare_parameter('backend', 'superflex')
+        self.declare_parameter('checkpoint_dir', '')
 
         self.verbose = self.get_parameter('verbose').value
+        self.backend = self.get_parameter('backend').value
 
         self.min_points = self.get_parameter('min_points').value
         self.max_instances = self.get_parameter('max_instances').value
-        self.topology = surface_topology(self.get_parameter('resolution').value)
+        self.resolution = self.get_parameter('resolution').value
 
         self.cloud = None
         self.header = None
         self.plane = None
         self.busy = False
 
-        self.runner = SuperDecRunner(
-            os.path.abspath('superdec'),                        # superdec root
-            os.path.abspath('superdec/checkpoints/normalized'), # checkpoint directory
-            device=self.get_parameter('device').value or None,
-            denoise=self.get_parameter('denoise').value,
-            complete=self.get_parameter('complete').value,
-            canonical=self.get_parameter('canonical').value,
-            uniform=self.get_parameter('uniform').value,
-            merge=self.get_parameter('merge').value,
-            merge_tol=self.get_parameter('merge_tol').value,
-            merge_grid=self.get_parameter('merge_grid').value,
-            merge_cap=self.get_parameter('merge_cap').value,
-            merge_trim=self.get_parameter('merge_trim').value,
-            merge_adjacency=self.get_parameter('merge_adjacency').value,
-            lm=self.get_parameter('lm').value,
-            lm_steps=self.get_parameter('lm_steps').value)
-        if self.get_parameter('lm').value and not self.runner.lm:
+        # Paths are relative to the working directory, which must be the repository root.
+        options = {'device': self.get_parameter('device').value or None,
+                   'denoise': self.get_parameter('denoise').value,
+                   'complete': self.get_parameter('complete').value,
+                   'canonical': self.get_parameter('canonical').value,
+                   'uniform': self.get_parameter('uniform').value}
+        refine = ('merge', 'merge_tol', 'merge_grid', 'merge_cap', 'merge_trim',
+                  'merge_adjacency', 'lm', 'lm_steps')
+        if self.backend == 'superdec':
+            options.update({name: self.get_parameter(name).value for name in refine})
+        elif self.get_parameter('merge').value or self.get_parameter('lm').value:
+            self.get_logger().info(f'merge/lm fit rigid primitives; not applied with the '
+                                   f'{self.backend} backend.')
+        checkpoint_dir = self.get_parameter('checkpoint_dir').value
+        self.runner = make_runner(self.backend, repo_root='.', checkpoint_dir=checkpoint_dir,
+                                  **options)
+        if options.get('lm') and not self.runner.lm:
             self.get_logger().warn('LM refinement needs CUDA; disabled.')
-        self.get_logger().info(f'SuperDec loaded on {self.runner.device}.')
+        self.get_logger().info(f'{self.backend} ({checkpoint_dir or "default checkpoint"}) '
+                               f'loaded on {self.runner.device}.')
 
         inputs = ReentrantCallbackGroup()
         self.create_subscription(PointCloud2, POINTCLOUD_TOPIC,
@@ -160,6 +203,7 @@ class SuperDecNode(Node):
             callback_group=inputs)
 
         self.marker_pub = self.create_publisher(MarkerArray, '~/primitives', 1)
+        self.superquadric_pub = self.create_publisher(PointCloud2, '~/superquadrics', 1)
 
         work = MutuallyExclusiveCallbackGroup()
         self.create_service(Trigger, '~/decompose', self.decompose_callback, callback_group=work)
@@ -205,7 +249,7 @@ class SuperDecNode(Node):
                 clouds.append(cluster)
                 kept.append(int(label))
         if not clouds:
-            self.publish_markers(header, [], [])
+            self.publish(header, [], [])
             return f'No instance reached {self.min_points} points.'
 
         self.busy = True
@@ -214,22 +258,28 @@ class SuperDecNode(Node):
             results = self.runner(clouds, self.plane)
             elapsed = time.perf_counter() - start
         except Exception as error:                      # keep the node alive on a bad frame
-            self.get_logger().error(f'SuperDec failed: {error}')
-            return f'SuperDec failed: {error}'
+            self.get_logger().error(f'{self.backend} failed: {error}')
+            return f'{self.backend} failed: {error}'
         finally:
             self.busy = False
 
-        self.publish_markers(header, kept, results)
+        self.publish(header, kept, results)
 
         total = sum(r['scale'].shape[0] for r in results)
         message = (f'Published {total} superquadrics for {len(results)} instances '
-                f'in {elapsed:.2f} s.')
+                f'in {elapsed:.4f} s.')
         stats = self.runner.last_lm_stats
         if self.runner.lm and stats is not None:
             message += f' LM accepted {stats["accepted"]}/{stats["alive"]} primitives.'
         if self.verbose:
             self.get_logger().info(message)
         return message
+
+    def publish(self, header, labels, results):
+        """Publish the parameter records first, then the (heavier) markers built from them."""
+        records = superquadric_records(labels, results)
+        self.superquadric_pub.publish(superquadric_cloud(header, records))
+        self.publish_markers(header, labels, results)
 
     def publish_markers(self, header, labels, results):
         markers = MarkerArray()
@@ -240,6 +290,7 @@ class SuperDecNode(Node):
 
         for label, result in zip(labels, results):
             color = instance_color(label)
+            triangles = local_triangles(result, self.resolution)
             for i in range(result['scale'].shape[0]):
                 quaternion = quaternion_from_matrix(result['rotate'][i])
                 marker = Marker()
@@ -255,13 +306,11 @@ class SuperDecNode(Node):
                 marker.pose.orientation.y = float(quaternion[1])
                 marker.pose.orientation.z = float(quaternion[2])
                 marker.pose.orientation.w = float(quaternion[3])
-                
-#TODO: Publish real scales and shape parameters for Isaac Sim simulation ans VLA inputs.
+                # Display only; the parameters themselves are published on ~/superquadrics.
                 marker.scale.x = marker.scale.y = marker.scale.z = 1.0
                 marker.color = color
                 marker.points = [Point(x=float(p[0]), y=float(p[1]), z=float(p[2]))
-                                 for p in surface_points(result['scale'][i], result['shape'][i],
-                                                         *self.topology)]
+                                 for p in triangles[i]]
                 markers.markers.append(marker)
         self.marker_pub.publish(markers)
 

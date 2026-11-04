@@ -1,6 +1,8 @@
 """Background removal utility functions for Intel RealSense."""
 
+from dataclasses import dataclass, fields
 import os
+
 import cv2 as cv
 import numpy as np
 from sensor_msgs.msg import Image, PointField, PointCloud2
@@ -186,6 +188,141 @@ def fit_plane_ransac(points, threshold, iterations, rng):
     if offset < 0.0:
         normal, offset = -normal, -offset
     return normal, offset
+
+
+@dataclass(frozen=True)
+class TableParams:
+    """Depth filtering and table-plane settings shared by the FastSAM nodes."""
+
+    min_depth: float = 0.20
+    max_depth: float = 1.20
+    plane_threshold: float = 0.01
+    plane_clearance: float = 0.01
+    edge_threshold: float = 0.001
+    edge_reference: float = 0.1
+    ransac_iterations: int = 128
+    ransac_samples: int = 4000
+    freeze_plane: bool = False
+
+    @classmethod
+    def from_dict(cls, values):
+        """Pick the table settings out of a larger parameter dictionary."""
+        return cls(**{f.name: values[f.name] for f in fields(cls) if f.name in values})
+
+
+def camera_rays(k, width, height):
+    """``(H, W, 2)`` rays ``((u - cx) / fx, (v - cy) / fy)``; ``None`` without a focal length."""
+    fx, fy, cx, cy = k[0], k[4], k[2], k[5]
+    if fx == 0.0 or fy == 0.0:
+        return None
+    u, v = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    return np.dstack(((u - cx) / fx, (v - cy) / fy))
+
+
+def color_to_bgr(color_msg):
+    """Decode a colour Image into the BGR array OpenCV and FastSAM expect."""
+    color = image_to_array(color_msg)
+    if color_msg.encoding.startswith('rgb'):
+        color = cv.cvtColor(color, cv.COLOR_RGB2BGR)
+    return color
+
+
+def fit_table(depth, rays, params, plane, rng, edge_kernel):
+    """
+    Back-project one depth image and split it against the table plane.
+
+    Returns ``(in_volume, above, points, plane)``: valid-depth pixels, pixels raised more than
+    ``plane_clearance`` above the table, the 3D points of ``in_volume`` in row-major order, and
+    the plane to keep for the next frame (``plane`` is reused when frozen or when RANSAC fails).
+    """
+    in_volume = reject_flying_pixels(depth, edge_kernel, params.edge_threshold,
+                                     params.edge_reference, params.min_depth, params.max_depth)
+    above = np.zeros(depth.shape, dtype=bool)
+    if np.count_nonzero(in_volume) < 3:
+        return np.zeros_like(in_volume), above, np.empty((0, 3), np.float32), plane
+
+    z = depth[in_volume]
+    ray = rays[in_volume]
+    points = np.column_stack((ray[:, 0] * z, ray[:, 1] * z, z))
+
+    if plane is None or not params.freeze_plane:
+        sample = points
+        if points.shape[0] > params.ransac_samples:
+            sample = points[rng.choice(points.shape[0], params.ransac_samples, replace=False)]
+        plane = fit_plane_ransac(sample, params.plane_threshold, params.ransac_iterations,
+                                 rng) or plane
+
+    if plane is None:
+        above[in_volume] = True
+    else:
+        normal, offset = plane
+        above[in_volume] = (points @ normal + offset) > params.plane_clearance
+    return in_volume, above, points, plane
+
+
+def paint_labels(masks, shape):
+    """
+    Per-pixel instance ids (mask ``i`` -> ``i + 1``) from ``(N, H, W)`` boolean masks.
+
+    Masks are painted largest first so nested (smaller) masks win the overlap. The result is
+    the full silhouette of every instance, before any depth-based cut.
+    """
+    labels = np.zeros(shape, dtype=np.int32)
+    for i in np.argsort(-masks.sum((1, 2))):
+        labels[masks[i]] = i + 1
+    return labels
+
+
+def clean_labels(silhouettes, above, min_blob_area):
+    """Keep pixels raised above the table; drop the slivers that overlap resolution leaves."""
+    labels = silhouettes.copy()
+    labels[~above] = 0
+    ids, counts = np.unique(labels, return_counts=True)
+    labels[np.isin(labels, ids[counts < min_blob_area])] = 0
+    return labels
+
+
+def instance_cloud(labels, in_volume, points):
+    """``(points, ids)`` of the labelled pixels; ``points`` is row-major over ``in_volume``."""
+    ids = labels[in_volume].astype(np.float32)
+    keep = ids > 0
+    return points[keep], ids[keep]
+
+
+def cloud_message(header, points, ids):
+    """Pack ``(N, 3)`` points and ``(N,)`` ids into the ``x, y, z, instance`` PointCloud2."""
+    cloud = np.column_stack((points, ids)).astype(np.float32)
+    msg = PointCloud2()
+    msg.header = header
+    msg.height = 1
+    msg.width = cloud.shape[0]
+    msg.fields = FIELDS
+    msg.is_bigendian = False
+    msg.point_step = POINT_STEP
+    msg.row_step = POINT_STEP * cloud.shape[0]
+    msg.is_dense = True
+    msg.data = cloud.tobytes()
+    return msg
+
+
+def write_snapshot(folder, points, ids, plane, min_points):
+    """
+    Dump an instance cloud in the layout ``scripts/superdec_offline.py`` reads.
+
+    Writes ``objNN.ply`` per instance with at least ``min_points`` points and ``plane.npz``
+    (needed by ``--canonical``). Returns the number of objects written.
+    """
+    os.makedirs(folder, exist_ok=True)
+    written = 0
+    for label in np.unique(ids):
+        cluster = points[ids == label]
+        if label > 0 and cluster.shape[0] >= min_points:
+            write_ply(os.path.join(folder, f'obj{int(label):02d}.ply'), cluster)
+            written += 1
+    if plane is not None:
+        normal, offset = plane
+        np.savez(os.path.join(folder, 'plane.npz'), normal=normal, offset=offset)
+    return written
 
 
 def guided_filter(guide, source, radius, eps):

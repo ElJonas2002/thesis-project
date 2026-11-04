@@ -8,6 +8,12 @@
 #   python3.12 -m venv .venv && source .venv/bin/activate
 #   pip install -r requirements.txt
 #   cd superdec && pip install -e . --no-deps && bash scripts/download_checkpoints.sh
+#
+# Optional SuperFlex backend (no extra pip packages for inference; see logbook Step 10d):
+#   git clone https://github.com/GabrielTavernini/superflex.git && git -C superflex checkout 15b63b2
+#   git -C superflex apply ../scripts/patches/superflex_pvcnn_build.patch
+#   cd superflex && bash scripts/download_checkpoints.sh
+#   python setup_sampler.py build_ext --inplace   # only for the deformable_sq parity tests
 
 --extra-index-url https://download.pytorch.org/whl/cu130
 

@@ -1,6 +1,6 @@
 # 🤖️ Master of Sciences in Robotics and AI Thesis Project
 
-> **Superquadrics Module Version: 1.1**
+> **Superquadrics Module Version: 2.0**
 
 ## 📋️ Table of Contents
 
@@ -26,8 +26,8 @@
 
 2. Follow the steps to install the [ROS Wrapper for RealSense on Ubuntu](https://github.com/realsenseai/realsense-ros#installation-on-ubuntu).
 
-3. Clone the [SuperDec](https://github.com/elisabettafedele/superdec.git) repository into your root project path and follow the instructions for a Quick Start and Download Pre-trained Models.
-4. Replace the content of [`backend.py`](superdec/superdec/functional/backend.py) in SuperDec repo with the following lines. SuperDec builds its PVCNN backend as a JIT C++/CUDA extension at import time, and three things must be fixed for that build to succeed on this setup:
+3. Clone the [SuperFlex](https://github.com/GabrielTavernini/superflex) repository into your root project path and follow the instructions for a "Quick Start" and "Download Pre-trained Models".
+4. Replace the content of [`backend.py`](superflex/superflex/functional/backend.py) in SuperFlex repo with the following lines. SuperFlex builds its PVCNN backend as a JIT C++/CUDA extension at import time, and three things must be fixed for that build to succeed on this setup:
     - **CUDA toolkit selection**: `torch >= 2.14` compiles ATen headers as C++20, which the system `CUDA 12.0 nvcc` cannot do. The script points `CUDA_HOME` and `PATH` to the pip CUDA toolkit (`nvidia/cu13`) *before* importing `cpp_extension.load`, since the latter resolves `CUDA_HOME` once at import time, and its version must match torch's CUDA runtime.
     - **Host compiler**: `nvcc` from CUDA 13 rejects the default GCC 14 of Ubuntu 24.04, so `CXX` is pinned to `g++-13` (install it with `sudo apt install g++-13` if missing). `setdefault` is used so an externally exported `CXX` still wins.
     - **`libcudart.so` symlink**: PyTorch always appends `-lcudart` to the link command, but the NVIDIA pip wheels only ship the versioned `libcudart.so.13`, so `ld` fails with `cannot find -lcudart`. The script creates an unversioned symlink inside a private `.cudart_link` directory and injects it through `extra_ldflags`; the `-L` flag lands *before* PyTorch's own `-lcudart` because `load()` appends its flags after the user-provided ones, and `-Wl,-rpath` lets the resulting `.so` locate the real runtime. If a full CUDA toolkit with the unversioned symlink is already present, `_extra_ldflags` stays empty and nothing changes.
@@ -82,33 +82,27 @@
 
 ## 🚀️ Quick Start
 
-For multi-machine ROS 2 over a VPN, configure both hosts with the [automatic CycloneDDS setup guide](docs/WINDOWS_SETUP.md#1-configure-both-hosts-automatically). The script detects the local IPv4/interface from the route to the required remote IP; the domain defaults to 42.
+>For multi-machine ROS 2 over a VPN, configure both hosts with the [automatic CycloneDDS setup guide](docs/WINDOWS_SETUP.md#1-configure-both-hosts-automatically). The script detects the local IPv4/interface from the route to the required remote IP; the domain defaults to 42.
 
 1. Launch the ROS Wrapper for RealSense with the following arguments:
     - `align_depth`: Forces to publish RGB raw image with its corresponding depth image synchronously (depth image will be published in         `camera/camera/aligned_depth_to_color/image_raw` topic).
     - `spatial_filter`: Preserves edges and object features while smoothing the image to reduce noise without blurring it.  
     - `temporal_filter`: Reduces depth image noise by combining secuential frames with Exponential Mobile Average (EMA).
     - `decimation_filter`: Reduces depth image resolution and scene complexity to save data bandwidth and lower host CPU load.
-    - `rgb_camera.color_profile`: Modifies RBG image resolution and FPS.
-    - `depth_module.depth_profile`: Modifies Depth image resolution and FPS.
-
+    - `hole_filling_filter`: Fixes no depth data regions from the map.
     ```sh
-    . install/local_setup.bash
-    ros2 launch realsense2_camera rs_launch.py align_depth.enable:=true \
-        decimation_filter.enable:=true \
+    source install/local_setup.bash
+    ros2 launch realsense2_camera rs_launch.py decimation_filter.enable:=true \
         spatial_filter.enable:=true \
         temporal_filter.enable:=true \
-        rgb_camera.color_profile:=640,480,30 \
-        depth_module.depth_profile:=640,480,30
+        hole_filling_filter.enable:=true \
+        align_depth.enable:=true \
     ```
 
     **Note**: *If the node warns a USB overflow multiple times, this means that bandwidth is too low to send RGB+D images at default resolution or FPS. Try reducing both RGB and Depth image resolution as follows*:
 
     ```bash
-    ros2 launch realsense2_camera rs_launch.py align_depth.enable:=true \
-        spatial_filter.enable:=true \
-        temporal_filter.enable:=true \
-        decimation_filter.enable:=true \
+    ros2 launch realsense2_camera rs_launch.py ... \
         rgb_camera.color_profile:=424x240x30 \
         depth_module.depth_profile:=424x240x30
     ```
@@ -116,7 +110,7 @@ For multi-machine ROS 2 over a VPN, configure both hosts with the [automatic Cyc
 2. Open a second terminal and launch the superquadrics generator with the following command (*this launch file is intended to be a headless version; use the `show_window` argument to see an OpenCV debug window if yout system allows it*):
     ```sh
     source install/setup.bash
-    ros2 launch intel_realsense sq_launch.py show_window:=true
+    ros2 launch intel_realsense sq_launch.py
     ```
     > **💡️ Tip**: Use the `-s` short-handed argument to see all ROS arguments that this launch file can receive.
 
@@ -134,7 +128,7 @@ For multi-machine ROS 2 over a VPN, configure both hosts with the [automatic Cyc
 ```
 .
 ├── .github                     # GitHub Copilot agents
-├── doc                         # Project documentation files
+├── docs                        # Project documentation files
 │   └── metrics_sq              # Superquadrics Module Metrics
 ├── isaacsim                    # Related files for Isaac Sim simulation
 ├── models                      # DL Models (will be created after first-time run)
@@ -143,10 +137,10 @@ For multi-machine ROS 2 over a VPN, configure both hosts with the [automatic Cyc
 ├── src                         # ROS2 packages
 │   └── intel_realsense         # Superquadrics Module package
 │       ├── intel_realsense
-│       └── launch
+        ├── launch
+│       └── test
 ├── visualization               # Visualization filess
 └── weights                     # CLIP weights file (created after the first processed prompt)
-
 ```
 
 ## 🧪️ Resources
