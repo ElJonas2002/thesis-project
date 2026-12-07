@@ -24,8 +24,13 @@ COMMAND_HELP = ('t <text>: text prompt (comma-separated, empty clears it) | '
 
 
 def load_config(path=DEFAULT_CONFIG, overrides=()):
-    """YAML config merged with `key.sub=value` overrides."""
-    return OmegaConf.merge(OmegaConf.load(path), OmegaConf.from_dotlist(list(overrides)))
+    """
+    YAML config merged with `key.sub=value` overrides. An override must name a key that exists
+    in the file, so a typo raises ConfigKeyError instead of being silently ignored.
+    """
+    config = OmegaConf.load(path)
+    OmegaConf.set_struct(config, True)
+    return OmegaConf.merge(config, OmegaConf.from_dotlist(list(overrides)))
 
 
 def repo_path(path):

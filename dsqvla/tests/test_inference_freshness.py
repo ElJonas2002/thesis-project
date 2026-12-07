@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from omegaconf.errors import ConfigKeyError
 
 from dsqvla import inference
 from dsqvla.perception.scene_records import ObservationRef, Validity
@@ -298,3 +299,10 @@ def test_planner_is_built_once_from_config_and_closed_with_the_system(pipeline):
     system.log = Mock()
     system.close()
     assert planner.client.is_closed
+
+
+def test_set_override_must_name_an_existing_key():
+    cfg = inference.load_config(overrides=['planner.check_every_s=5', 'segmentation.table.min_depth=0.3'])
+    assert cfg.planner.check_every_s == 5 and cfg.segmentation.table.min_depth == 0.3
+    with pytest.raises(ConfigKeyError, match='check_evry_s'):
+        inference.load_config(overrides=['planner.check_evry_s=5'])
