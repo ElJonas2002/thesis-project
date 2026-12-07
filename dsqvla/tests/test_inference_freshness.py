@@ -321,6 +321,18 @@ def test_close_works_before_the_loop_has_started(pipeline):
     system.planner.close.assert_called_once()
 
 
+def test_planner_client_is_closed_when_a_later_startup_step_fails(monkeypatch):
+    planner = Mock()
+    cls = inference.SQPerceptionSystem
+    monkeypatch.setattr(cls, 'init_logging', lambda self: None)
+    monkeypatch.setattr(cls, 'init_planner', lambda self: setattr(self, 'planner', planner))
+    monkeypatch.setattr(cls, 'init_grounding', lambda self: None)
+    monkeypatch.setattr(cls, 'init_segmenter', Mock(side_effect=RuntimeError('no GPU')))
+    with pytest.raises(RuntimeError, match='no GPU'):
+        cls(cfg=None)
+    planner.close.assert_called_once()
+
+
 def test_set_override_must_name_an_existing_key():
     cfg = inference.load_config(overrides=['planner.check_every_s=5', 'segmentation.table.min_depth=0.3'])
     assert cfg.planner.check_every_s == 5 and cfg.segmentation.table.min_depth == 0.3

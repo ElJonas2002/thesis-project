@@ -74,12 +74,16 @@ class SQPerceptionSystem:
         self.pending_task, self.task_actions = task, []
         self.init_logging()
         self.init_planner()
-        self.init_grounding()
-        self.init_segmenter()
-        self.init_superquadrics()
-        # Last, so a recording does not start while the networks are still loading.
-        self.init_camera()
-        self.init_interfaces()
+        try:
+            self.init_grounding()
+            self.init_segmenter()
+            self.init_superquadrics()
+            # Last, so a recording does not start while the networks are still loading.
+            self.init_camera()
+            self.init_interfaces()
+        except BaseException:
+            self.planner.close()
+            raise
 
     def init_logging(self):
         self.run_dir = make_run_dir(self.cfg.logging.root)
