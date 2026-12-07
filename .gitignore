@@ -1,45 +1,26 @@
 #Python venv and other directories
 .venv/
+.pytest_cache/
 
 #ROS 2 build directories
-build/
-install/
-log/
+src/
 
 # Scripts not needed
 **/__pycache__
-scripts/runpod_finetune.sh
-scripts/graspnet_export.py
 scripts/u2net.py
 scripts/u2net_train.py
-
-src/intel_realsense/intel_realsense/u2net.py
-src/intel_realsense/intel_realsense/u2net_bgrm.py
-src/intel_realsense/intel_realsense/depth_ransac_bgrem.py
-src/intel_realsense/intel_realsense/calibrate_extrinsics.py
-src/intel_realsense/intel_realsense/calibration_utils.py
-src/intel_realsense/intel_realsense/fusion_utils.py
-src/intel_realsense/intel_realsense/fastsam_fusion.py
-src/intel_realsense/test/test_calibration.py
-src/intel_realsense/test/test_fusion.py
 
 #Models
 runs/
 models/
 
 # Other files
-hf.txt
 cyclonedds_config.xml
-.arena/
 /datasets/
-/superdec/
 /superflex/
 robots/
-weights/
-snapshots/
-captures/
-exports/
+logs/
 docs/metrics_sq/nd_superdec/
-
-# Extrinsics of the physical rig (regenerate with calibrate_extrinsics)
-calibration/
+DexGraspVLA/
+Agentic-Engineering-Protocol/
+code_review/

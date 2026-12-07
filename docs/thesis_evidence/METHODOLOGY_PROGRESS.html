@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methodology progress</title>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --bg: #ffffff; --panel: #f6f8fa; --border: #d0d7de;
+    --good: #1a7f37; --bad: #cf222e; --warn: #9a6700; --blue: #0969da; --orange: #bc4c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #e6edf3; --muted: #9198a1; --bg: #0d1117; --panel: #161b22; --border: #30363d;
+      --good: #3fb950; --bad: #f85149; --warn: #d29922; --blue: #4493f8; --orange: #f0883e; }
+  }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg);
+    max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { margin-bottom: 4px; }
+  h2 { margin-top: 44px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { margin-top: 26px; }
+  a { color: var(--blue); }
+  .muted { color: var(--muted); }
+  nav { margin: 16px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; vertical-align: middle; }
+  .tag.result { color: var(--good); }
+  .tag.signal { color: var(--warn); }
+  .tag.none { color: var(--muted); }
+  .tag.data { color: var(--blue); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+  th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); }
+  .pass { color: var(--good); font-weight: 600; }
+  .fail { color: var(--bad); font-weight: 600; }
+  .fixed { color: var(--blue); font-weight: 600; }
+  figure { margin: 16px 0; }
+  figure img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; display: block; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 14px 0; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 26px; line-height: 1.2; }
+  .kpi span { color: var(--muted); font-size: 14px; }
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .muted { fill: var(--muted); }
+  ul.limits li::marker { content: "⚠ "; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+
+  .done { color: var(--good); } .prog { color: var(--warn); } .todo { color: var(--muted); }
+  svg .box { fill: var(--panel); stroke: var(--border); }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+  ul.limits li::marker { content: "⚠ "; }
+  code { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>Methodology progress: how the work is done</h1>
+<p class="muted">Last updated 2026-12-02. Use this page to write the methodology chapter. For reviewed numbers, see <a href="THESIS_RESULTS.html">THESIS_RESULTS.html</a>.</p>
+<div class="panel">
+  <span class="tag done">Done</span> finished and checked by an independent reviewer.
+  <span class="tag prog">In progress</span> built and working, not yet reviewed or not yet on the robot.
+  <span class="tag todo">Not started</span> planned only.
+</div>
+<nav aria-label="Contents">
+  <a href="#scope">1. Question and scope</a> <a href="#overview">2. System overview</a> <a href="#recordings">3. Recordings</a>
+  <a href="#shapes">4. 3D shapes</a> <a href="#split">5. Split</a> <a href="#labels">6. Labels</a>
+  <a href="#vlm">7. VLM and settings</a> <a href="#live">8. VLM in the live loop</a>
+  <a href="#grounding">9. Grounding test</a> <a href="#quality">10. Code quality</a> <a href="#next">11. Next steps</a> <a href="#limits">12. Limits</a>
+</nav>
+
+<h2 id="scope">1. Research question and scope</h2>
+<blockquote>"To what extent does conditioning a single-view VLA policy on deformable superquadric parameters increase the success rate in grasping tasks, compared with the base model and with a representation based only on rigid superquadrics?"</blockquote>
+<p>The superquadric data goes into the <b>action expert</b>, the part that moves the robot; it is trained in a separate part of the project. This page covers the layer above it: a VLM that splits a task into steps, finds the object for each step, and judges whether a step is done. The VLM is used as is, without tuning (owner's decision).</p>
+
+<h2 id="overview">2. System overview</h2>
+<svg viewBox="0 0 900 150" width="100%" role="img" aria-label="Data flow: camera to VLM to box to FastSAM to SuperFlex to action expert">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <rect class="box" x="5" y="45" width="120" height="60" rx="6"/><text x="65" y="72" text-anchor="middle">RGB-D camera</text><text x="65" y="90" text-anchor="middle">RealSense</text>
+  <rect class="box" x="160" y="45" width="150" height="60" rx="6"/><text x="235" y="68" text-anchor="middle">VLM Qwen3-VL-4B</text><text x="235" y="86" text-anchor="middle">steps, box, done?</text>
+  <rect class="box" x="345" y="45" width="150" height="60" rx="6"/><text x="420" y="68" text-anchor="middle">FastSAM-x</text><text x="420" y="86" text-anchor="middle">mask chosen by box</text>
+  <rect class="box" x="530" y="45" width="150" height="60" rx="6"/><text x="605" y="68" text-anchor="middle">SuperFlex</text><text x="605" y="86" text-anchor="middle">superquadrics</text>
+  <rect class="box" x="715" y="45" width="175" height="60" rx="6"/><text x="802" y="68" text-anchor="middle">Action expert</text><text x="802" y="86" text-anchor="middle">(separate work)</text>
+  <path class="arrow" d="M125,75 L158,75"/><path class="arrow" d="M310,75 L343,75"/><path class="arrow" d="M495,75 L528,75"/><path class="arrow" d="M680,75 L713,75"/>
+</svg>
+<p class="muted">Figure 1. Data flow. The depth image also goes straight to FastSAM/SuperFlex (table plane and 3D points).</p>
+<figure><img src="assets/pipeline_steps.jpg" alt="Four panels from one recorded frame: colour image, depth image, image with the table removed, and object masks"><figcaption>Figure 2. One recorded frame: colour, depth, table removed, object masks.</figcaption></figure>
+
+<h2 id="recordings">3. Recordings <span class="tag done">Done</span></h2>
+<p>20 hand-guided RGB-D recordings (10 lift, 10 pick-and-place), recorded 2026-11-30 in one session: one fixed camera, one table, the same lighting and objects. Each scenario was recorded twice. The owner wrote the task text and outcome notes for each recording. About 30 fps and about 89% valid depth.</p>
+
+<h2 id="shapes">4. 3D shape extraction <span class="tag done">Done</span></h2>
+<div class="table-wrap"><table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Sampling</td><td>5 frames per second (2,206 frames)</td></tr>
+<tr><td>Segmentation</td><td>FastSAM-x, unprompted (all objects)</td></tr>
+<tr><td>Table plane</td><td>RANSAC, same plane in every clip (fixed camera)</td></tr>
+<tr><td>Deformable shapes</td><td>SuperFlex robust checkpoint (taper and bend)</td></tr>
+<tr><td>Rigid shapes</td><td>SuperFlex base checkpoint (no deformation)</td></tr>
+<tr><td>Minimum points to fit</td><td>512 observed 3D points per object</td></tr>
+<tr><td>Fit failures</td><td>0</td></tr>
+</table></div>
+<p>Both variants are fitted on the same points of the same frame.</p>
+
+<h2 id="split">5. Development / held-out split <span class="tag done">Done</span></h2>
+<p>Split by whole scenario, so both takes of a scene stay on the same side: 12 development and 8 held-out recordings (4 lift + 4 pick-and-place). Candidate frames were chosen by fixed time rules, never by model output. The held-out set stays closed until the final test.</p>
+
+<h2 id="labels">6. Ground-truth labels (development set only) <span class="tag done">Done</span></h2>
+<p>The owner drew object boxes in a local web tool, blind (no model answers or shapes shown). After an independent review, 17 unclear cases were excluded, leaving 150 usable cases over 385 images. The labels are suitable for object finding only.</p>
+
+<h2 id="vlm">7. VLM and settings (fixed, no tuning)</h2>
+<div class="table-wrap"><table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Model</td><td>Qwen3-VL-4B-Instruct, BF16, run locally</td></tr>
+<tr><td>Server</td><td>vLLM 0.34.0, OpenAI-compatible API, started with <code>dsqvla/serve_vlm.sh</code></td></tr>
+<tr><td>GPU</td><td>NVIDIA RTX 4080 Laptop, 12 GB (VLM server about 9.9 GB)</td></tr>
+<tr><td>Images</td><td>640×480 camera frames, up to 2 per request</td></tr>
+<tr><td>Context / output</td><td>4,096 tokens / at most 512 tokens</td></tr>
+<tr><td>Temperature</td><td>0 (repeatable)</td></tr>
+<tr><td>Box format</td><td>0–1000 on both axes (Qwen3-VL), converted to image pixels</td></tr>
+</table></div>
+<p class="muted">The development grounding test (section 9) used an 8,192-token context; one-image requests need far less than 4,096 tokens, so this does not change the requests.</p>
+
+<h2 id="live">8. VLM in the live inference loop <span class="tag prog">In progress</span></h2>
+<p>The VLM now runs inside the live perception script (<code>python -m dsqvla.inference --task "..."</code>). It runs on a background thread, so the camera, FastSAM and SuperFlex keep running while it thinks.</p>
+<ol>
+  <li><b>Split the task.</b> From the task text and the current image, the VLM returns a list of steps; each step names exactly one object (for example "Pick up the purple cube", target "purple cube").</li>
+  <li><b>Find the object.</b> For the current step, the VLM lists every matching object with a box. Exactly one box is accepted. No match or several matches are reported, and nothing is guessed.</li>
+  <li><b>Box to 3D shape.</b> The box selects one FastSAM mask (highest overlap; a close runner-up means "ambiguous" and no shape is published). SuperFlex fits superquadrics to that object only.</li>
+  <li><b>Check the step.</b> The VLM compares the image at the start of the step with the current image and ends with "Answer: True / False / Unknown". Only "True" moves to the next step. The check runs on request (<code>n</code>) or every N seconds (<code>planner.check_every_s</code>).</li>
+  <li><b>Operator control.</b> <code>f</code> forces the next step, <code>r</code> asks for the box again, <code>v &lt;task&gt;</code> starts a new task, <code>c</code> stops.</li>
+</ol>
+<p>A box may arrive up to 10 s after its frame (the VLM needs about 1–4 s). Every saved shape is still checked against its own frame.</p>
+<div class="panel">
+<p><b>Working check (not reviewed, not a thesis result).</b> Replay of recording <code>20261130_153437</code>, task "put the purple cube above the cyan one", automatic check every 5 s:</p>
+<ul>
+  <li>Steps: "Pick up the purple cube" → "Move above the cyan cube" (about 1 s).</li>
+  <li>Boxes for both targets in about 1.2 s each; each became 1 object with 4–5 superquadrics.</li>
+  <li>Step check: "not done" twice while the cube was on the table, then "done" once the arm held it; the second step was then judged done and the task was marked complete.</li>
+  <li>The loop ran at 11–30 FPS while the VLM was on the same GPU; no memory errors.</li>
+</ul>
+</div>
+
+<h2 id="grounding">9. Development grounding test <span class="tag done">Done</span></h2>
+<p>All 385 labelled development images, one request per image, in a fixed order. Pass = exactly one box with IoU ≥ 0.50 against the hand-drawn box; wrong object, loose box, "not there", "more than one match" and unreadable answers count as misses. An independent reviewer re-scored every raw reply. Result: 248 / 385 (64%); see <a href="THESIS_RESULTS.html#grounding">results, section 4</a>.</p>
+
+<h2 id="quality">10. Code-quality review of <code>dsqvla</code> <span class="tag done">Done</span></h2>
+<p>Goal: make the Python-only <code>dsqvla</code> code (the master version) easier to read and change, without changing what it computes, before the robot tests.</p>
+<ol>
+  <li><b>Baseline.</b> The code was frozen in commit <code>bd97680</code> (23 files, 40 tests passing) so every later number can be compared against it.</li>
+  <li><b>Review.</b> Every file was read against the <code>clean-code-practices</code> checklist (readability, simplicity, design, tests, efficiency, safety). Each finding got a severity: <i>must</i> (bug or broken contract), <i>should</i> (design, missing test, readability), <i>minor</i>. Result: 1 must, 12 should, 19 minor.</li>
+  <li><b>Fixes.</b> One change per commit (17 commits). Changes that the user would notice were applied only after the owner's approval. Each bug fix came with a test that fails on the old code.</li>
+  <li><b>Regression checks</b>, all fixed before running the new code:
+    <ul>
+      <li>Unit tests and lint (<code>flake8</code>, 120 columns, complexity ≤ 10).</li>
+      <li>Perception replay: one recording (<code>logs/dsqvla/20261130_153437/camera.db3</code>), fixed box, VLM off, 33 frames. Two runs of the old code measured the run-to-run noise; the new code had to match object counts and selection exactly and every shape parameter within 2 × that noise.</li>
+      <li>Task-flow replay: the VLM replies recorded on 2026-12-02 were served by a stub server, and the full transcript (tasks, boxes, step checks, completions) had to be identical. A check that the replay fails when a step is skipped or a verdict inverted showed it is sensitive.</li>
+    </ul></li>
+  <li><b>Independent review.</b> A separate reviewer re-ran tests, lint and the perception replay, ran the new tests on the old code, and checked that only <code>dsqvla/</code> and the review folder changed. Verdict: accepted with limits (see <a href="THESIS_RESULTS.html#quality">results, section 7</a>).</li>
+</ol>
+<p class="muted">No GPU training and no model tuning; about 8 GPU minutes for the replays. Full method and commands: <a href="../../code_review/evidence/O1/README.md">evidence README</a>.</p>
+
+<h2 id="next">11. Next steps</h2>
+<ul>
+  <li><span class="tag todo">Not started</span> Physical tests on the Franka Panda with the VLM loop running: correct object, step completion, next instruction, until the task is done.</li>
+  <li><span class="tag todo">Not started</span> Planner evaluation (task splitting and step checks), in a separate session.</li>
+  <li><span class="tag todo">Not started</span> Held-out test, once, at the end.</li>
+</ul>
+
+<h2 id="limits">12. Limits</h2>
+<ul class="limits">
+  <li>All recordings come from one session with the same camera, lighting and objects.</li>
+  <li>The untuned model sometimes picks one object when two match.</li>
+  <li>Step checks and task splitting have not been measured yet; the live run above is a single working check.</li>
+</ul>
+
+</body>
+</html>

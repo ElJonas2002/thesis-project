@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thesis results</title>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --bg: #ffffff; --panel: #f6f8fa; --border: #d0d7de;
+    --good: #1a7f37; --bad: #cf222e; --warn: #9a6700; --blue: #0969da; --orange: #bc4c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg: #e6edf3; --muted: #9198a1; --bg: #0d1117; --panel: #161b22; --border: #30363d;
+      --good: #3fb950; --bad: #f85149; --warn: #d29922; --blue: #4493f8; --orange: #f0883e; }
+  }
+  body { font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); background: var(--bg);
+    max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { margin-bottom: 4px; }
+  h2 { margin-top: 44px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { margin-top: 26px; }
+  a { color: var(--blue); }
+  .muted { color: var(--muted); }
+  nav { margin: 16px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-right: 6px; vertical-align: middle; }
+  .tag.result { color: var(--good); }
+  .tag.signal { color: var(--warn); }
+  .tag.none { color: var(--muted); }
+  .tag.data { color: var(--blue); }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 15px; }
+  th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--panel); }
+  .pass { color: var(--good); font-weight: 600; }
+  .fail { color: var(--bad); font-weight: 600; }
+  .fixed { color: var(--blue); font-weight: 600; }
+  figure { margin: 16px 0; }
+  figure img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; display: block; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 14px 0; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 26px; line-height: 1.2; }
+  .kpi span { color: var(--muted); font-size: 14px; }
+  svg text { fill: var(--fg); font: 13px system-ui, sans-serif; }
+  svg .muted { fill: var(--muted); }
+  ul.limits li::marker { content: "⚠ "; }
+  details { margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+
+  .done { color: var(--good); } .prog { color: var(--warn); } .todo { color: var(--muted); }
+  svg .box { fill: var(--panel); stroke: var(--border); }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+  ul.limits li::marker { content: "⚠ "; }
+  code { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>Thesis results</h1>
+<p class="muted">Last updated: 2026-12-02. Only results that an independent reviewer checked are on this page. For how the work is done, see <a href="METHODOLOGY_PROGRESS.html">METHODOLOGY_PROGRESS.html</a>.</p>
+
+<div class="panel">
+  <p><span class="tag result">Thesis result</span> an independent reviewer checked it, it can be repeated from saved files, and its limits are written down.</p>
+  <p><span class="tag data">Data collected</span> raw material for later tests, checked by a reviewer. It is not a result by itself.</p>
+  <p><span class="tag none">None yet</span> nothing measured yet.</p>
+</div>
+
+<nav aria-label="Contents">
+  <a href="#overview">Overview</a> <a href="#recordings">1. Recordings</a> <a href="#shapes">2. 3D shapes</a>
+  <a href="#split">3. Split and labels</a> <a href="#grounding">4. Finding objects</a>
+  <a href="#binding">5. Box to 3D shape</a> <a href="#robot">6. Robot tests</a> <a href="#quality">7. Software quality</a> <a href="#howto">How to run it</a>
+</nav>
+
+<h2 id="overview">Overview</h2>
+<div class="table-wrap"><table>
+<tr><th>Area</th><th>Status</th><th>One-line summary</th></tr>
+<tr><td>1. Recordings</td><td><span class="tag data">Data collected</span></td><td>20 hand-guided RGB-D recordings: 10 lift, 10 pick-and-place.</td></tr>
+<tr><td>2. 3D shapes</td><td><span class="tag data">Data collected</span></td><td>2,206 frames turned into deformable and rigid superquadrics, 0 fit failures.</td></tr>
+<tr><td>3. Split and labels</td><td><span class="tag data">Data collected</span></td><td>12 development / 8 held-out recordings; 150 usable labelled cases (385 images).</td></tr>
+<tr><td>4. Finding objects</td><td><span class="tag result">Thesis result</span></td><td>The untuned Qwen3-VL-4B finds the right object in 248 of 385 development images (64%).</td></tr>
+<tr><td>5. Box to 3D shape</td><td><span class="tag result">Thesis result</span></td><td>A box selects the right object's 3D shape, with 0 mix-ups across frames in 33 frames.</td></tr>
+<tr><td>6. Robot tests</td><td><span class="tag none">None yet</span></td><td>Nothing has run on the Franka Panda yet.</td></tr>
+<tr><td>7. Software quality</td><td><span class="tag result">Thesis result</span></td><td>Code review of <code>dsqvla</code>: 1 serious bug fixed, 59/59 tests pass, lint clean, output unchanged on replay.</td></tr>
+</table></div>
+
+<h2 id="recordings">1. Hand-guided recordings</h2>
+<p><span class="tag data">Data collected</span> Reviewed 2026-11-30.</p>
+<div class="kpis">
+  <div class="kpi"><b>20</b><span>recordings</span></div>
+  <div class="kpi"><b>10 / 10</b><span>lift / pick-and-place</span></div>
+  <div class="kpi"><b>~30 fps</b><span>frame rate</span></div>
+  <div class="kpi"><b>~89%</b><span>pixels with valid depth</span></div>
+</div>
+<p>All frames open correctly. Depth has short gaps (under 0.1 s) in many clips; one clip (<code>20261130_161844</code>) has more gaps and is flagged. The "remove" task was dropped.</p>
+<div class="grid2">
+  <figure><img src="assets/lift_demo.gif" style="width:100%" alt="Animated clip: the Franka gripper, guided by hand, closes on the purple cube and lifts it off the table"><figcaption>Recording <code>20261130_125009</code>: lift the purple cube (sped up).</figcaption></figure>
+  <figure><img src="assets/lift_steps.jpg" alt="Four frames: before, gripper closing, lifted, still held"><figcaption>Key moments of the same recording: 19 s, 0 dropped frames, lift held about 4 s.</figcaption></figure>
+</div>
+
+<h2 id="shapes">2. 3D shape data for all 20 recordings</h2>
+<p><span class="tag data">Data collected</span> Reviewed 2026-11-30. These shapes are the inputs the action expert will be trained on.</p>
+<figure><img src="assets/pipeline_steps.jpg" alt="Four panels from one recorded frame: colour image, depth image, image with the table removed, and object masks"><figcaption>One recorded frame: colour, depth, table removed, object masks.</figcaption></figure>
+<div class="table-wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Recordings covered</td><td>20 of 20, each exactly once</td></tr>
+<tr><td>Frames processed (about 5 per second)</td><td>2,206 (14 without matching depth, saved empty as expected)</td></tr>
+<tr><td>Shape fits that failed</td><td>0</td></tr>
+<tr><td>Object labels per variant</td><td>59,745: 2,650 (4.4%) too few points; 3,822 (6.4%) no points left after cleaning</td></tr>
+</table></div>
+<ul class="limits">
+  <li>The person and the robot arm are also cut out as "objects".</li>
+  <li>The rigid version comes from a separately trained model, so it is not a perfectly matched comparison.</li>
+  <li>All recordings assume the camera did not move.</li>
+</ul>
+<p class="muted">Evidence: <a href="reviews/PP_shapes_bulk_REVIEW.md">PP/REVIEW_BULK2.md</a>, <a href="reviews/PP_shapes_status_REVIEW.md">PP/REVIEW_ADDENDUM2.md</a>.</p>
+
+<h2 id="split">3. Development / held-out split and labels</h2>
+<p><span class="tag data">Data collected</span> Reviewed 2026-12-01.</p>
+<div class="table-wrap"><table>
+<tr><th>Item</th><th>Development</th><th>Held-out</th></tr>
+<tr><td>Recordings</td><td>12</td><td>8 (4 lift, 4 pick-and-place)</td></tr>
+<tr><td>Single-frame candidates</td><td>143</td><td>96</td></tr>
+<tr><td>Lift windows (at least 3 s)</td><td>24</td><td>13</td></tr>
+<tr><td>Shared scenarios, recordings or identical images</td><td colspan="2">0</td></tr>
+</table></div>
+<p>The owner labelled the development set blind (no model answers shown): <b>150 usable cases</b> (131 frames, 19 lift windows) over <b>385 images</b>; 17 cases were excluded by the reviewer as unclear. The labels are good for object finding only, not for grasp success or "task done".</p>
+<p class="muted">Evidence: <a href="reviews/PP_split_REVIEW.md">PP_SPLIT/REVIEW.md</a>, <a href="reviews/PP4_labels_REVIEW.md">PP4_LABELS/review/REVIEW.md</a>.</p>
+
+<h2 id="grounding">4. Finding objects in the image (grounding)</h2>
+<h3>Development test (2026-12-02)</h3>
+<p><span class="tag result">Thesis result</span> Untuned Qwen3-VL-4B, one request per image with its instruction, 385 development images. Pass = exactly one box with overlap IoU ≥ 0.50 against the hand-drawn box. The reviewer re-scored all raw replies: 0 differences.</p>
+<div class="kpis">
+  <div class="kpi"><b>64%</b><span>all images (248 / 385)</span></div>
+  <div class="kpi"><b>71%</b><span>lift (221 / 313)</span></div>
+  <div class="kpi"><b>38%</b><span>pick-and-place (27 / 72)</span></div>
+  <div class="kpi"><b>0.75</b><span>median IoU when one box was given</span></div>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Measure</th><th>Result</th></tr>
+<tr><td>Box on the wrong object</td><td>41</td></tr>
+<tr><td>Right object, box too loose (IoU &lt; 0.50)</td><td>19</td></tr>
+<tr><td>Said "more than one match"</td><td>44 (all pick-and-place; each contained the correct box)</td></tr>
+<tr><td>Said "not there" although it was</td><td>33</td></tr>
+<tr><td>Unreadable answers</td><td>0</td></tr>
+<tr><td>Answer time (median / 95% / slowest)</td><td>2.1 s / 3.8 s / 4.2 s</td></tr>
+<tr><td>Peak GPU memory</td><td>10.3 GB of 12 GB</td></tr>
+</table></div>
+<p><b>Why pick-and-place is low:</b> its instructions name two objects, so the model often returned two boxes, which the fixed rule counts as a miss.</p>
+<ul class="limits">
+  <li>Development data from one session; neighbouring frames are similar, so the real sample is smaller than 385.</li>
+  <li>Not the held-out test, and says nothing about grasp success.</li>
+</ul>
+<p class="muted">Evidence: <a href="reviews/PP5_grounding_REVIEW.md">PP5 review</a>.</p>
+
+<h3>Small live check (2026-12-02)</h3>
+<p><span class="tag result">Thesis result</span> (small, 3 cases)</p>
+<div class="grid2">
+  <figure><img src="assets/grounding_mug.jpg" alt="Tabletop with a mug. A green box marks the correct mug area. A dashed orange AI box almost overlaps it."><figcaption>"Find the mug": IoU 0.856, <span class="pass">pass</span>.</figcaption></figure>
+  <figure><img src="assets/grounding_ambiguous.jpg" alt="Same table with two cubes. A dashed red box marks the yellow cube the AI chose."><figcaption>"Find the cube" with two cubes: the model picked one instead of reporting two, <span class="fail">fail</span>.</figcaption></figure>
+</div>
+<p>An object that was not in the image was correctly reported as "not there" (<span class="pass">pass</span>). The "two cubes" failure is a known weakness of the untuned model; the model is not tuned (owner's decision).</p>
+<p class="muted">Evidence: <a href="reviews/PP4_live_check_REVIEW.md">live check review</a>.</p>
+
+<h2 id="binding">5. Connecting a box to the 3D shape</h2>
+<p><span class="tag result">Thesis result</span> Replay of a recorded session with a box fixed by hand.</p>
+<div class="kpis">
+  <div class="kpi"><b>33</b><span>recorded frames</span></div>
+  <div class="kpi"><b>26</b><span>valid shape</span></div>
+  <div class="kpi"><b>7</b><span>no mask</span></div>
+  <div class="kpi"><b>0</b><span>shapes matched to the wrong frame</span></div>
+</div>
+<ul class="limits">
+  <li>The box was given by hand, not by the VLM; not run on the robot.</li>
+</ul>
+<p class="muted">Evidence: <a href="reviews/D0_box_to_shape_REVIEW.md">D0 review</a>.</p>
+
+<h2 id="robot">6. Robot tests (Franka Panda)</h2>
+<p><span class="tag none">None yet</span> Nothing has been tested on the real robot yet. The VLM is now built into the live inference script (see the methodology page, section 8), which is the next step towards robot tests.</p>
+
+<h2 id="quality">7. Software quality of <code>dsqvla</code> (2026-12-07)</h2>
+<p><span class="tag result">Thesis result</span> Review of all 23 files, fixes and regression checks. Code before: commit <code>bd97680</code>; code after: <code>631db67</code> (evidence commit <code>f02ea53</code>). Checked by an independent reviewer: accepted with limits.</p>
+<div class="kpis">
+  <div class="kpi"><b>1 / 12 / 19</b><span>findings: must / should / minor</span></div>
+  <div class="kpi"><b>59 / 59</b><span>tests pass (40 before + 19 new)</span></div>
+  <div class="kpi"><b>16 → 0</b><span>lint findings</span></div>
+  <div class="kpi"><b>33 / 33</b><span>replay frames unchanged</span></div>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Tests per area</td><td>step and loop logic 24, box-to-mask 12, geometry 9, VLM planner 9, saved records 4, VLM replay 1 = 59 pass, 0 skipped.</td></tr>
+<tr><td>Do the new tests catch the bugs?</td><td>On the old code exactly the 8 new behaviour tests fail; on the new code all pass.</td></tr>
+<tr><td>Lint (<code>flake8</code>, 120 columns, complexity ≤ 10)</td><td>16 findings before, 0 after.</td></tr>
+<tr><td>Perception replay (fixed box, VLM off, 33 frames of one recording)</td><td>Same object count, shape count and selected object on 33/33 frames; same calibration. Largest parameter difference 5.2e-4, below the run-to-run noise of 6.3e-4 (limit set before the run: 2 × noise).</td></tr>
+<tr><td>Task-flow replay (recorded VLM replies from one session)</td><td>Same transcript before and after: 4 tasks, 5 boxes, 66 step checks, 4 tasks complete. The replay fails if a step is skipped or a check is inverted.</td></tr>
+</table></div>
+<p><b>Serious bug fixed (M1):</b> a step check that was still running could be applied to the <i>next</i> step (for example after skipping with <code>f</code>) and wrongly mark it done. Checks are now tied to the step that asked for them.</p>
+<ul class="limits">
+  <li>"Output unchanged" was tested on one recorded static scene (33 frames, one fixed box), not proven in general. It shows the changes did not move the output, not that the output is correct.</li>
+  <li>Noise was estimated from two runs; the 2 × allowance is a judgement, not a statistical bound.</li>
+  <li>The task-flow replay uses recorded replies through a stub server: it says nothing about the real VLM's answers. The M1 fix is covered only by its own unit test.</li>
+  <li>Intended behaviour changes: unknown settings now stop the program at startup; a manual prompt clears the VLM box; fixed-box runs save <code>task_id: manual</code> instead of <code>d0</code>; the VLM version is pinned.</li>
+  <li>No live camera or live VLM run, and no robot run, was part of this check. The reviewer's three small follow-ups were fixed afterwards (commits <code>d0a8d08</code>, <code>3028409</code>, <code>fa992f6</code>); the full suite has 62 passing tests. A coordinator recheck of those three fixes passed all 3 focused tests with no findings, and flake8 is clean. This was not a second independent R1 review. The perception and task-flow replay numbers above are for <code>631db67</code>.</li>
+</ul>
+<p class="muted">Evidence: <a href="../../code_review/DSQVLA_REVIEW.md">review of all files</a>, <a href="../../code_review/evidence/O1/README.md">commands and logs</a>, <a href="../../code_review/evidence/O1/REVIEW_R1.md">independent review</a>.</p>
+
+<h2 id="howto">How to run it (VLM in the live inference script)</h2>
+<p class="muted">How to use the software, not a result. Commands run from the repository root.</p>
+<ol>
+  <li><b>Start the VLM server</b> (Qwen3-VL-4B, about 9.9 GB of GPU memory): <code>dsqvla/serve_vlm.sh</code>. Wait until it says it is ready.</li>
+  <li><b>Run inference with a task</b>, on the live camera: <code>dsqvla/inference.sh --task "put the purple cube above the cyan one"</code>. To replay a recording instead, add <code>--bag &lt;file.db3&gt;</code>.</li>
+  <li><b>Commands while it runs</b> (type in the terminal; <code>n</code>, <code>f</code>, <code>r</code>, <code>c</code>, <code>s</code> and <code>q</code> also work as keys in the window):
+    <ul>
+      <li><code>v &lt;task&gt;</code>: start a new task.</li>
+      <li><code>n</code>: ask the VLM whether the current step is done.</li>
+      <li><code>f</code>: skip to the next step.</li>
+      <li><code>r</code>: ask the VLM again for the current object's box.</li>
+      <li><code>c</code>: clear the current task and prompt (the program keeps running).</li>
+      <li><code>s</code>: save the current frame (image, mask and 3D shapes) to the run folder.</li>
+      <li><code>q</code>: quit the program (in the window, <code>Esc</code> or closing the window also quits).</li>
+    </ul></li>
+  <li><b>Automatic step checks:</b> by default the VLM is asked every 2 s whether the step is done (<code>planner.check_every_s: 2</code> in <code>config.yaml</code>). Use <code>--set planner.check_every_s=5</code> for another interval, or <code>=0</code> to check only when you type <code>n</code>. A misspelled <code>--set</code> key now stops the program at startup instead of being silently ignored.</li>
+  <li><b>What you see:</b> the VLM splits the task into one-object steps and draws a box for the current object. FastSAM then shows only the selected object's mask, and SuperFlex fits its 3D shape. If the VLM finds nothing, or more than one match, the window says so and nothing is selected.</li>
+  <li><b>Tests</b> (no GPU needed): <code>env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=$PWD .venv/bin/python -m pytest -q dsqvla/tests</code></li>
+</ol>
+
+</body>
+</html>

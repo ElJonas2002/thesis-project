@@ -10,17 +10,16 @@ Metrics (per frame, then aggregated per model):
     - Instances (UOIS-Net protocol): overlap P/R/F, boundary P/R/F, %objects F>=0.75,
       under/over-segmentation counts, PQ/SQ/RQ.
     - Point cloud vs. GT visible cloud: purity, outlier ratio, one-sided Chamfer, completeness,
-      SuperDec normalisation-scale error, points per instance.
+      normalisation-scale error of the superquadric network, points per instance.
     - Table plane: angle and offset error against cam0_wrt_table @ camera_poses.
     - Efficiency: latency, peak VRAM, parameter count.
-    - Optional (--superflex / --superdec): deformed radial error, surface Chamfer L1/L2,
+    - Optional (--superflex): deformed radial error, surface Chamfer L1/L2,
       F-score at 1% normalized length, active primitives and inference runtime.
       Reference is visible GT depth, not a complete mesh; volumetric IoU is unavailable.
 
 Run (ROS sourced for sensor_msgs, plus the venv):
     python scripts/eval_segmentation.py
     python scripts/eval_segmentation.py --models oracle --max-frames 8
-    python scripts/eval_segmentation.py --superdec --superdec-every 4
     python scripts/eval_segmentation.py --superflex --sq-every 4
 """
 import argparse
@@ -45,17 +44,15 @@ from intel_realsense.bgrem_utils import (  # noqa: E402
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
-N_SUPERDEC_POINTS = 4096
+N_SQ_POINTS = 4096
 K3 = cv.getStructuringElement(cv.MORPH_RECT, (3, 3))
 
 CORE_COST = ['params_m', 'vram_peak_mb', 'fps', 'latency_p95_ms']
 CORE_METRICS = ['fg_iou', 'fg_mae', 'inst_overlap_f', 'inst_f075', 'inst_under_seg',
-                'pc_outlier_ratio', 'pc_completeness', 'sd_radial_gt_mm', 'sd_flatness']
-for _prefix in ('sd', 'sf'):
-    CORE_METRICS += [f'{_prefix}_{key}' for key in
-                     ('chamfer_l1_mm', 'chamfer_l2_mm2', 'f_score_1pct', 'iou',
-                      'n_sq', 'latency_ms', 'runtime_per_object_ms', 'empty_predictions')]
-CORE_METRICS += ['sf_radial_gt_mm', 'sf_flatness']
+                'pc_outlier_ratio', 'pc_completeness']
+CORE_METRICS += [f'sf_{key}' for key in
+                 ('chamfer_l1_mm', 'chamfer_l2_mm2', 'f_score_1pct', 'iou', 'n_sq', 'latency_ms',
+                  'runtime_per_object_ms', 'empty_predictions', 'radial_gt_mm', 'flatness')]
 
 
 # ============================================================================================
@@ -538,8 +535,8 @@ def instance_metrics(pred, gt, tol):
     return out, matches
 
 
-def superdec_scale(points):
-    """The normalisation scale SuperDec uses (superdec_utils.normalize_points)."""
+def sq_scale(points):
+    """The normalisation scale the network sees (superflex_utils.normalize_points)."""
     return 2.0 * np.max(np.abs(points - points.mean(0)))
 
 
@@ -568,16 +565,16 @@ def cloud_metrics(frame, seg, matches, args):
 
         to_ref, _ = cKDTree(ref).query(pred_pts)
         to_pred, _ = cKDTree(pred_pts).query(ref)
-        s_ref = superdec_scale(ref)
+        s_ref = sq_scale(ref)
         rows.append(dict(
             pc_purity=float(np.mean(gt_in_volume[select] == gid)),
             pc_outlier_ratio=float(np.mean(to_ref > args.dist_tol)),
             pc_chamfer_mm=float(to_ref.mean() * 1e3),
             pc_chamfer_p95_mm=float(np.percentile(to_ref, 95) * 1e3),
             pc_completeness=float(np.mean(to_pred <= args.dist_tol)),
-            pc_scale_err=float(abs(superdec_scale(pred_pts) - s_ref) / max(s_ref, 1e-9)),
+            pc_scale_err=float(abs(sq_scale(pred_pts) - s_ref) / max(s_ref, 1e-9)),
             pc_n_points=float(pred_pts.shape[0]),
-            pc_ge4096=float(pred_pts.shape[0] >= N_SUPERDEC_POINTS)))
+            pc_ge4096=float(pred_pts.shape[0] >= N_SQ_POINTS)))
         clouds.append((pred_pts, ref))
 
     keys = ['pc_purity', 'pc_outlier_ratio', 'pc_chamfer_mm', 'pc_chamfer_p95_mm',
@@ -609,9 +606,8 @@ def radial_error(points, primitives):
     return total / len(pts) * 1e3
 
 
-def superdec_metrics(runner, clouds, plane, device, backend='superdec', samples=4096,
-                     resolution=40):
-    """Task metrics on matched visible GT clouds; prefix identifies the selected backend."""
+def sq_metrics(runner, clouds, plane, device, samples=4096, resolution=40):
+    """SuperFlex task metrics on matched visible GT clouds, prefixed `sf_`."""
     from intel_realsense.superflex_utils import evaluate_quality
 
     clouds = [(p, r) for p, r in clouds if p.shape[0] >= 32]
@@ -648,8 +644,7 @@ def superdec_metrics(runner, clouds, plane, device, backend='superdec', samples=
                 'chamfer_l2_normalized', 'f_score_1pct', 'precision_1pct', 'recall_1pct',
                 'cover_mm', 'cover_p95_mm', 'f_threshold_mm', 'iou'):
         metrics[key] = mean_valid([q[key] for q in qualities])
-    prefix = 'sf' if backend == 'superflex' else 'sd'
-    return {f'{prefix}_{key}': value for key, value in metrics.items()}
+    return {f'sf_{key}': value for key, value in metrics.items()}
 
 
 # ============================================================================================
@@ -699,15 +694,14 @@ def evaluate_model(name, args, device, runner):
         row.update(cloud)
         row.update(plane_metrics(seg['plane'], frame['gt_plane']))
         row['latency_ms'] = latency
-        if runner is not None and count % args.superdec_every == 0:
+        if runner is not None and count % args.sq_every == 0:
             eligible = [p for p, _ in clouds if p.shape[0] >= 32]
             if eligible and not runner_warmed:
                 for _ in range(args.sq_warmup):
                     runner(eligible, plane=seg['plane'])
                 runner_warmed = True
-            row.update(superdec_metrics(runner, clouds, seg['plane'], device,
-                                        backend=args.sq_backend, samples=args.sq_samples,
-                                        resolution=args.sq_resolution))
+            row.update(sq_metrics(runner, clouds, seg['plane'], device,
+                                  samples=args.sq_samples, resolution=args.sq_resolution))
         if runner is not None:
             row.update(sq_backend=args.sq_backend, sq_reference='visible_surface')
         rows.append(row)
@@ -719,7 +713,7 @@ def evaluate_model(name, args, device, runner):
         info.update(sq_backend=args.sq_backend, sq_checkpoint=args.checkpoint_dir,
                     sq_reference='visible_surface', sq_iou_status='unavailable_no_occupancy_gt',
                     sq_samples=args.sq_samples, sq_resolution=args.sq_resolution,
-                    sq_every=args.superdec_every, sq_warmup=args.sq_warmup)
+                    sq_every=args.sq_every, sq_warmup=args.sq_warmup)
     if device.type == 'cuda':
         info['vram_peak_mb'] = (torch.cuda.max_memory_allocated(device) - baseline) / 2**20
 
@@ -782,23 +776,18 @@ def main():
     parser.add_argument('--dist-tol', type=float, default=0.005, help='3D inlier distance in m')
     parser.add_argument('--min-depth', type=float, default=0.20, help='range of the GT reference cloud')
     parser.add_argument('--max-depth', type=float, default=1.20)
-    backend = parser.add_mutually_exclusive_group()
-    backend.add_argument('--superdec', dest='sq_backend', action='store_const', const='superdec',
-                         help='also evaluate rigid SuperDec (legacy option)')
-    backend.add_argument('--superflex', dest='sq_backend', action='store_const', const='superflex',
-                         help='also evaluate deformable SuperFlex (recommended baseline)')
-    backend.add_argument('--sq-backend', choices=['superdec', 'superflex'],
-                         help='optional superquadric backend')
-    parser.add_argument('--sq-every', '--superdec-every', dest='superdec_every', type=int,
-                        default=4, help='evaluate superquadrics on one frame every N')
+    parser.add_argument('--superflex', dest='sq_backend', action='store_const', const='superflex',
+                        help='also evaluate deformable SuperFlex superquadrics')
+    parser.add_argument('--sq-every', type=int, default=4,
+                        help='evaluate superquadrics on one frame every N')
     parser.add_argument('--sq-samples', type=int, default=4096, help='predicted surface samples')
     parser.add_argument('--sq-resolution', type=int, default=40, help='surface tessellation')
     parser.add_argument('--sq-warmup', type=int, default=2, help='untimed initial runner calls')
     parser.add_argument('--checkpoint-dir', default='',
-                        help='empty selects normalized (SuperDec) or robust (SuperFlex)')
+                        help='empty selects superflex/checkpoints/robust')
     parser.add_argument('--out', default=str(REPO_ROOT / 'doc' / 'metrics'))
     args = parser.parse_args()
-    if (args.superdec_every <= 0 or args.sq_samples <= 0 or args.sq_resolution < 2
+    if (args.sq_every <= 0 or args.sq_samples <= 0 or args.sq_resolution < 2
             or args.sq_warmup < 0):
         parser.error('SQ interval/samples must be positive; resolution >= 2 and warmup >= 0')
 
@@ -810,10 +799,10 @@ def main():
     device = torch.device(args.device or ('cuda' if torch.cuda.is_available() else 'cpu'))
     runner = None
     if args.sq_backend:
-        from intel_realsense.superdec_utils import DEFAULT_CHECKPOINTS, make_runner
+        from intel_realsense.superflex_utils import DEFAULT_CHECKPOINT, make_runner
         args.checkpoint_dir = args.checkpoint_dir or str(
-            REPO_ROOT / args.sq_backend / DEFAULT_CHECKPOINTS[args.sq_backend])
-        runner = make_runner(args.sq_backend, repo_root=str(REPO_ROOT),
+            REPO_ROOT / 'superflex' / DEFAULT_CHECKPOINT)
+        runner = make_runner(repo_root=str(REPO_ROOT),
                              checkpoint_dir=args.checkpoint_dir, device=str(device), profile=True)
 
     out_dir = Path(args.out)

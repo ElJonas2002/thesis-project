@@ -60,7 +60,7 @@ def check_bboxes(bboxes):
     return checked
 
 
-class SQPerceptionSystem:
+class SQDecompositionSystem:
     """Camera, segmenter and superquadric runner driven by one sequential loop."""
 
     task: TaskSession | None = None
@@ -466,7 +466,7 @@ def main():
     for key, value in flags.items():
         if value is not None:
             OmegaConf.update(cfg, key, value)
-    SQPerceptionSystem(cfg, task=args.task).run()
+    SQDecompositionSystem(cfg, task=args.task).run()
 
 
 if __name__ == '__main__':

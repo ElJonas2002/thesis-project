@@ -36,6 +36,16 @@ ftfy>=6.3
 regex
 albumentations>=2.0.8
 
+# --- Camera (RealSense SDK, ROS-free pipeline) ---
+# Keep in step with the apt librealsense2 (2.59.2) so udev rules and firmware tools match.
+# Only one process can stream the camera: stop realsense2_camera before using it.
+pyrealsense2==2.59.2.11152
+
+# --- High-level planner (OpenAI-compatible VLM API, e.g. DashScope Qwen-VL) ---
+# openai 3.x uses httpx2, not httpx: pass timeouts/retries to OpenAI(), not an httpx.Client.
+openai==3.59.0
+json_repair==0.64.9
+
 # --- Vision / numerics ---
 numpy>=2.0
 opencv-python>=5.0.0

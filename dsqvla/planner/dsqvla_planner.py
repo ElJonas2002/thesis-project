@@ -174,8 +174,9 @@ class VLMPlanner:
             {'type': 'image_url', 'image_url': {'url': image_url(after)}},
             {'type': 'text', 'text':
                 'True means the step is visibly completed now. False means visible evidence shows '
-                'it is not completed. Unknown means the view is occluded or the evidence is '
-                'insufficient. Disappearance alone is not proof of completion. Write one short '
+                'it is not completed. Unknown means the view is occluded or the evidence is insufficient. '
+                'Holding an object means it was visibly grabbed by the robot AND lifted above the surface by some distance.'
+                'Disappearance alone is not proof of completion. Write one short '
                 'sentence about the visible evidence, then end with exactly one line: '
                 'Answer: True, Answer: False or Answer: Unknown.'},
         ])
