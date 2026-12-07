@@ -70,6 +70,3 @@ grounding:                    # one box (fixed or from the VLM) selects one Fast
   max_response_age_s: 10.0    # a box may arrive this long after its frame (VLM takes ~2-4 s)
   min_box_px: 8
   ambiguity_iou_margin: 0.05  # provisional; hold geometry on a close runner-up
-
-coordinator:                  # Reserved for D2; no coordinator is started in D0
-  enabled: false
