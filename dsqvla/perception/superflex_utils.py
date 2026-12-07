@@ -53,7 +53,7 @@ def complete_shell(points, normal, offset, rng, grid=64, floor_ratio=0.3, wall_r
     """
     Close the single-view shell using the table as a floor.
 
-    The network was trained on points sampled from *closed mesh surfaces*, not a filled solid: the visible surface, 
+    The network was trained on points sampled from *closed mesh surfaces*, not a filled solid: the visible surface,
     the footprint acting as the bottom face, and vertical walls raised along the silhouette to stand in for the
     occluded sides. Wall heights and cell positions are drawn continuously; sampling them on
     a fixed ladder makes the network fit one flat primitive per rung.
@@ -62,7 +62,7 @@ def complete_shell(points, normal, offset, rng, grid=64, floor_ratio=0.3, wall_r
     up = normal / np.linalg.norm(normal)
     plane_axes = canonical_rotation(normal)[[0, 2]]
 
-    # 2. Compute the height of each point above the floor and its UV coordinates in the plane (projection onto the floor).
+    # 2. Height of each point above the floor, and its (u, v) projection onto the floor.
     height = np.maximum(points @ up + offset, 0.0)
     uv = points @ plane_axes.T
 
@@ -82,7 +82,7 @@ def complete_shell(points, normal, offset, rng, grid=64, floor_ratio=0.3, wall_r
 
     def to_3d(rows, cols, heights):
         """
-        Convert 2D grid coordinates and heights back to 3D points with a small jitter inside each cell 
+        Convert 2D grid coordinates and heights back to 3D points with a small jitter inside each cell
         so that the raster grid does not show up as stair steps.
         Args:
             rows (np.ndarray): Row indices of the occupied cells.

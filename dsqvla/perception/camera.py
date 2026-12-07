@@ -34,7 +34,7 @@ class RealSenseCamera:
             raise ValueError(f'unknown depth filters {sorted(unknown)}; choose from {list(FILTERS)}')
         if bag and record:
             raise ValueError('record is only available for a live device, not for bag playback')
-        
+
         self.serial = serial
         self.bag, self.record = bag, record
         self.color_profile, self.depth_profile = color, depth
@@ -72,7 +72,7 @@ class RealSenseCamera:
 
         intrinsics = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
         self.width, self.height = intrinsics.width, intrinsics.height
-        
+
         # Row-major 3x3 camera matrix, the layout of CameraInfo.k that `camera_rays` expects.
         self.k = [intrinsics.fx, 0.0, intrinsics.ppx,
                   0.0, intrinsics.fy, intrinsics.ppy,

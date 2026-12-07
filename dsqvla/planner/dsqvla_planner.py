@@ -58,7 +58,7 @@ def to_pixels(box, bbox_format: str, height: int, width: int,
     """
     if not isinstance(box, (list, tuple)) or len(box) != 4:
         raise ValueError('expected four coordinates')
-    
+
     x1, y1, x2, y2 = (float(v) for v in box)
     if bbox_format == 'norm1000':
         model_h, model_w = 1000, 1000
@@ -68,7 +68,7 @@ def to_pixels(box, bbox_format: str, height: int, width: int,
         model_h, model_w = height, width
     else:
         raise ValueError(f'unknown bbox_format {bbox_format!r}; choose from {BBOX_FORMATS}')
-    
+
     sx, sy = width / model_w, height / model_h
     left, right = sorted((round(x1 * sx), round(x2 * sx)))
     top, bottom = sorted((round(y1 * sy), round(y2 * sy)))
@@ -102,11 +102,10 @@ class VLMPlanner:
                  **_ignored):
         if bbox_format not in BBOX_FORMATS:
             raise ValueError(f'unknown bbox_format {bbox_format!r}; choose from {BBOX_FORMATS}')
-        
+
         self.model_name, self.bbox_format, self.max_tokens = model_name, bbox_format, max_tokens
         self.min_pixels, self.max_pixels, self.log = min_pixels, max_pixels, log
         self.client = client or httpx.Client(base_url=base_url.rstrip('/'), timeout=timeout_s)
-
 
     def chat(self, content: list[dict]) -> str:
         start = time.perf_counter()
@@ -118,7 +117,6 @@ class VLMPlanner:
         reply = response.json()['choices'][0]['message']['content'] or ''
         self.log(f'VLM reply in {time.perf_counter() - start:.1f} s: {reply.strip()!r}')
         return reply
-
 
     def decompose(self, task: str, image: np.ndarray) -> list[Step]:
         reply = self.chat([

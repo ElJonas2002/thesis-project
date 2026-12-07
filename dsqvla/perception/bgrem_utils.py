@@ -69,12 +69,12 @@ def fit_plane_ransac(points, threshold, iterations, rng):
     if points.shape[0] < 3:
         return None
 
-    # Randomly sample N triplets of points and compute their orthogonals (cross product) for RANSAC vectorized plane fitting
+    # Sample one point triplet per iteration; each cross product is a candidate plane normal.
     triplets = points[rng.integers(0, points.shape[0], size=(iterations, 3))]
     normals = np.cross(triplets[:, 1] - triplets[:, 0], triplets[:, 2] - triplets[:, 0])
     lengths = np.linalg.norm(normals, axis=1)
 
-    # Discard degenerate triplets 
+    # Discard degenerate triplets
     valid = lengths > 1e-9
     if not np.any(valid):
         return None
