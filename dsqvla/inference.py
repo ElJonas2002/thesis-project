@@ -45,6 +45,8 @@ from dsqvla.planner.dsqvla_planner import TaskSession, VLMPlanner
 
 IDLE_STATUS = 'waiting for a prompt: drag a box, or type t <text> / b x1 y1 x2 y2'
 MANUAL_PROMPT_COMMANDS = ('text', 'bbox', 'clear_bboxes', 'clear')
+# Same as `planner.check_every_s` in config.yaml, for a custom --config that leaves it out.
+DEFAULT_CHECK_EVERY_S = 2.0
 
 
 def check_bboxes(bboxes):
@@ -88,7 +90,7 @@ class SQPerceptionSystem:
     def init_planner(self):
         """The VLM client, built once so a bad `planner:` setting fails at startup."""
         settings = dict(self.cfg.planner)
-        self.check_every_s = settings.pop('check_every_s')
+        self.check_every_s = settings.pop('check_every_s', DEFAULT_CHECK_EVERY_S)
         self.planner = VLMPlanner(**settings, log=self.log)
 
     def init_grounding(self):

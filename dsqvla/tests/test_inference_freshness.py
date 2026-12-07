@@ -4,6 +4,7 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from omegaconf import open_dict
 from omegaconf.errors import ConfigKeyError
 
 from dsqvla import inference
@@ -300,6 +301,15 @@ def test_planner_is_built_once_from_config_and_closed_with_the_system(pipeline):
     system.log = Mock()
     system.close()
     assert planner.client.is_closed
+
+
+def test_missing_check_interval_falls_back_to_the_default(pipeline):
+    system = pipeline.system
+    with open_dict(system.cfg):
+        del system.cfg.planner['check_every_s']
+    system.init_planner()
+    assert system.check_every_s == inference.DEFAULT_CHECK_EVERY_S
+    system.planner.close()
 
 
 def test_set_override_must_name_an_existing_key():
