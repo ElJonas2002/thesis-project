@@ -312,6 +312,15 @@ def test_missing_check_interval_falls_back_to_the_default(pipeline):
     system.planner.close()
 
 
+def test_close_works_before_the_loop_has_started(pipeline):
+    system = pipeline.system
+    system.planner = Mock()
+    system.camera, system.log = Mock(), Mock()
+    system.close()
+    system.log.assert_any_call('Processed 0 frames; shutting down.')
+    system.planner.close.assert_called_once()
+
+
 def test_set_override_must_name_an_existing_key():
     cfg = inference.load_config(overrides=['planner.check_every_s=5', 'segmentation.table.min_depth=0.3'])
     assert cfg.planner.check_every_s == 5 and cfg.segmentation.table.min_depth == 0.3

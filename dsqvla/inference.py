@@ -66,6 +66,7 @@ class SQPerceptionSystem:
     task: TaskSession | None = None
     pending_task: str | None = None
     task_count = 0
+    count = 0  # frames processed; close() reports it even if run() never started
     selection_note = ''
 
     def __init__(self, cfg, task=None):
