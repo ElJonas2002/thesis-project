@@ -17,7 +17,6 @@ models/
 # Other files
 cyclonedds_config.xml
 /datasets/
-/superflex/
 robots/
 logs/
 docs/metrics_sq/nd_superdec/
