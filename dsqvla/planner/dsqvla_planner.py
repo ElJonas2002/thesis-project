@@ -229,7 +229,8 @@ class TaskSession:
         self.step_image: np.ndarray | None = None
         self.last_check = time.monotonic()
         self.log(f'Task: {task!r}; asking the VLM for steps...')
-        self._job = ('decompose', self.pool.submit(planner.decompose, task, image.copy()))
+        # (kind, future, step index the call was made for)
+        self._job = ('decompose', self.pool.submit(planner.decompose, task, image.copy()), self.index)
 
     @property
     def step(self) -> Step | None:
@@ -246,7 +247,8 @@ class TaskSession:
         else:
             self.log(f'Asking the VLM whether "{self.step.instruction}" is done...')
             self._job = ('check', self.pool.submit(
-                self.planner.is_done, self.step.instruction, self.step_image, image.copy()))
+                self.planner.is_done, self.step.instruction, self.step_image, image.copy()),
+                self.index)
         self.last_check = time.monotonic()
 
     def advance(self, image: np.ndarray):
@@ -266,7 +268,7 @@ class TaskSession:
             self.check(image)
         if self._job is None or not self._job[1].done():
             return None
-        (kind, future), self._job = self._job, None
+        (kind, future, index), self._job = self._job, None
         try:
             result = future.result()
         except Exception as exc:  # noqa: BLE001 - keep the camera loop alive
@@ -280,6 +282,10 @@ class TaskSession:
             self.log('Plan: ' + ' | '.join(
                 f'{i + 1}. {s.instruction}' for i, s in enumerate(result)))
             return self.advance(image)
+        if index != self.index:
+            # The step changed (e.g. `f`) while the VLM was judging the previous one.
+            self.log(f'Ignored the VLM check of step {index + 1}: the current step is {self.index + 1}.')
+            return None
         verdict = {True: 'done', False: 'not done', None: 'unknown'}[result]
         self.log(f'VLM check: "{self.step.instruction}" is {verdict}.')
         return self.advance(image) if result else None

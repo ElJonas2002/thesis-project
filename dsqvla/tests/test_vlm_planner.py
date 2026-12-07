@@ -99,6 +99,22 @@ def test_task_session_walks_through_steps():
     session.close()
 
 
+def test_check_verdict_for_a_previous_step_is_ignored():
+    planner, _ = planner_replying(
+        '[{"step": "Pick up the red cube", "target": "red cube"},'
+        ' {"step": "Place it in the bowl", "target": "bowl"}]',
+        'Answer: True')
+    session = TaskSession(planner, 'put the red cube in the bowl', IMAGE, lambda _: None)
+    session.pool.submit(lambda: None).result()
+    session.poll(IMAGE)
+    session.check(IMAGE)
+    assert session.advance(IMAGE)[2].target == 'bowl'  # forced to the next step meanwhile
+    session.pool.submit(lambda: None).result()
+    assert session.poll(IMAGE) is None
+    assert session.step.target == 'bowl'
+    session.close()
+
+
 def test_task_commands_parse():
     assert parse_command('v put the cube in the bowl') == ('task', 'put the cube in the bowl')
     assert [parse_command(k) for k in 'nfr'] == [('check',), ('next',), ('retry',)]
