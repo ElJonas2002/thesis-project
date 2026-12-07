@@ -7,6 +7,7 @@ import pytest
 from omegaconf.errors import ConfigKeyError
 
 from dsqvla import inference
+from dsqvla.grounding import FixedBoxSource
 from dsqvla.perception.scene_records import ObservationRef, Validity
 
 
@@ -306,3 +307,20 @@ def test_set_override_must_name_an_existing_key():
     assert cfg.planner.check_every_s == 5 and cfg.segmentation.table.min_depth == 0.3
     with pytest.raises(ConfigKeyError, match='check_evry_s'):
         inference.load_config(overrides=['planner.check_evry_s=5'])
+
+
+@pytest.mark.parametrize('command, texts, bboxes', [
+    (('bbox', [1, 1, 4, 4]), None, []),
+    (('text', 'mug'), ['mug'], []),
+])
+def test_manual_prompt_during_a_vlm_task_drops_the_vlm_box(pipeline, command, texts, bboxes):
+    system = pipeline.system
+    system.set_prompt(box_source=FixedBoxSource(BOX), task_id='task-1', action_id='step-1')
+    system.task, system.task_actions = SimpleNamespace(close=lambda: None), []
+    pipeline.step(0)
+    assert system.bboxes == [BOX]  # the located target box is shown as the prompt
+    system.handle([command])
+    assert system.task is None
+    assert system.texts == texts and system.bboxes == bboxes
+    if command[0] == 'bbox':
+        assert system.grounding.active and pipeline.step(1)['bboxes'] == [[1, 1, 4, 4]]

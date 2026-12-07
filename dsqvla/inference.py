@@ -215,8 +215,9 @@ class SQPerceptionSystem:
             'help': lambda: self.log(COMMAND_HELP),
         }
         for name, *args in commands:
-            if name in MANUAL_PROMPT_COMMANDS:
+            if name in MANUAL_PROMPT_COMMANDS and self.task is not None:
                 self.end_task()
+                self.bboxes = []  # the shown box came from the VLM, not from the user
             if name in handlers:
                 handlers[name](*args)
 
