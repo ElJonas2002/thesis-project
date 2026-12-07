@@ -26,15 +26,14 @@ def reject_flying_pixels(depth, kernel, edge_threshold=0.001, edge_reference=1.2
 
     Parameters:
     ----------
-    - depth : The depth image as a distance NumPy array.
-    - edge_threshold : The threshold for detecting flying pixels.
-    - kernel : The kernel used for edge detection (e.g., a structuring element for dilation/erosion).
-    - max_depth : The maximum depth value in the depth image.
-    - edge_reference : The reference depth for scaling the edge threshold.
-    - in_volume : A boolean mask indicating which pixels are within the valid volume.
+    - depth : The depth image in metres.
+    - kernel : Structuring element of the local min/max (dilation/erosion) depth jump test.
+    - edge_threshold : Largest allowed local depth jump (m) at ``edge_reference``; <= 0 disables it.
+    - edge_reference : Depth (m) at which ``edge_threshold`` applies; it scales with depth squared.
+    - min_depth, max_depth : The valid depth range (m).
     Returns:
     -------
-    - in_volume : The updated boolean mask after rejecting flying pixels.
+    - in_volume : Boolean mask of pixels in the depth range and not on a depth discontinuity.
     """
     in_volume = (depth > min_depth) & (depth < max_depth)
     if edge_threshold <= 0.0:

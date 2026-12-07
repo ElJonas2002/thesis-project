@@ -126,7 +126,7 @@ def write_capture(folder, frame, plane_clearance, palette):
     Write the pipeline stages of one processed frame as PNGs plus an ``info.txt`` caption file.
 
     ``frame`` holds ``color``, ``depth``, ``above``, ``masks``, ``texts`` and ``plane``.
-    Returns ``(written, failed)`` image-name lists.
+    Returns ``(names, failed)``: every image name attempted, and those that failed to write.
     """
     os.makedirs(folder, exist_ok=True)
     color, depth = frame['color'], frame['depth']

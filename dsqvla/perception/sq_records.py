@@ -1,7 +1,5 @@
 """
 Flat superquadric records and display helpers for the runner's per-instance results.
-
-ROS-free copy of the helpers in `src/intel_realsense/intel_realsense/superdec_node.py`.
 """
 import numpy as np
 import torch

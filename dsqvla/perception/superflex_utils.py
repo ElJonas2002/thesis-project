@@ -2,8 +2,7 @@
 SuperFlex front-end: preprocessing, inference and quality metrics.
 
 SuperFlex (Tavernini et al., ECCV 2026; third-party checkout in `superflex/`) predicts
-superquadrics with tapering and bending per primitive (see `deformable_sq`). ROS-free copy of
-`src/intel_realsense/intel_realsense/superflex_utils.py`; keep both in sync.
+superquadrics with tapering and bending per primitive (see `deformable_sq`).
 """
 import os
 import sys
@@ -96,7 +95,7 @@ def complete_shell(points, normal, offset, rng, grid=64, floor_ratio=0.3, wall_r
         centres = (np.stack([cols, rows], axis=1) + jitter) / (grid - 1) * span + lo
         return centres @ plane_axes + np.outer(heights - offset, up)
 
-    # 6. Sample points from the occupied floor and wall cells to reconstruct the 3D scene.s
+    # 6. Sample points from the occupied floor and wall cells to reconstruct the 3D scene.
     rows, cols = np.nonzero(occupied)
     if rows.size == 0:
         return points

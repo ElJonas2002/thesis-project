@@ -9,10 +9,11 @@ Runs from the repository root (or through `dsqvla/inference.sh`):
     python -m dsqvla.inference --bbox 200 150 320 300 --set superquadrics.max_instances=4
     python -m dsqvla.inference --task "put the red cube in the bowl"   # VLM task mode
 
-Without any text or box prompt only the camera and the table plane are updated: FastSAM and SuperFlex run once a
-prompt arrives (`SQPerceptionSystem.set_prompt` is the entry point for a planner).
-A single box without text enables D0 grounding; the overlay then shows only the instance the
-box selected (none if it is empty or ambiguous), and `selected_object.json` reports the fit qualified for the selected target, if any.
+Without any text or box prompt only the camera and the table plane are updated: FastSAM and
+SuperFlex run once a prompt arrives (`SQPerceptionSystem.set_prompt` is the entry point for a
+planner). A single box without text selects one target instance (`dsqvla.grounding`): the overlay
+then shows only that instance (none if the box is empty or ambiguous), and `selected_object.json`
+reports the fit qualified for that target, if any.
 """
 
 # === Python standard libraries ===
@@ -259,7 +260,7 @@ class SQPerceptionSystem:
             self.task, self.task_actions = None, []
 
     def decompose(self, points, ids, observation_id):
-        """Fit superquadrics to the largest-enough instances; keeps the last result on failure."""
+        """Fit superquadrics to the first `max_instances` large-enough instances; keeps the last result on failure."""
         sq = self.cfg.superquadrics
         labels, clouds = [], []
         for label in np.unique(ids):
