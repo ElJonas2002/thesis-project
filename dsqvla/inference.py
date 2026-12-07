@@ -43,6 +43,7 @@ from dsqvla.perception.superflex_utils import make_runner
 from dsqvla.planner.dsqvla_planner import TaskSession, VLMPlanner
 
 IDLE_STATUS = 'waiting for a prompt: drag a box, or type t <text> / b x1 y1 x2 y2'
+MANUAL_PROMPT_COMMANDS = ('text', 'bbox', 'clear_bboxes', 'clear')
 
 
 def check_bboxes(bboxes):
@@ -192,30 +193,31 @@ class SQPerceptionSystem:
                 torch.cuda.empty_cache()
 
     def handle(self, commands):
+        """Apply `parse_command` / `CvWindow` command tuples in order; a manual prompt ends a task."""
+        handlers = {
+            'text': lambda text: self.set_prompt(text, self.bboxes),
+            'bbox': lambda box: self.set_prompt(self.texts, self.bboxes + [box]),
+            'clear_bboxes': lambda: self.set_prompt(self.texts, []),
+            'clear': self.set_prompt,
+            'task': lambda task: setattr(self, 'pending_task', task),
+            'check': lambda: self.queue_task_action('check'),
+            'next': lambda: self.queue_task_action('next'),
+            'retry': lambda: self.queue_task_action('retry'),
+            'save': lambda: setattr(self, 'save_requested', True),
+            'quit': lambda: setattr(self, 'running', False),
+            'help': lambda: self.log(COMMAND_HELP),
+        }
         for name, *args in commands:
-            if name in ('text', 'bbox', 'clear_bboxes', 'clear'):
+            if name in MANUAL_PROMPT_COMMANDS:
                 self.end_task()
-            if name == 'text':
-                self.set_prompt(args[0], self.bboxes)
-            elif name == 'bbox':
-                self.set_prompt(self.texts, self.bboxes + [args[0]])
-            elif name == 'clear_bboxes':
-                self.set_prompt(self.texts, [])
-            elif name == 'clear':
-                self.set_prompt()
-            elif name == 'task':
-                self.pending_task = args[0]
-            elif name in ('check', 'next', 'retry'):
-                if self.task is None or self.task.step is None:
-                    self.log('No VLM task step is active; start one with v <task>.')
-                else:
-                    self.task_actions.append(name)
-            elif name == 'save':
-                self.save_requested = True
-            elif name == 'quit':
-                self.running = False
-            elif name == 'help':
-                self.log(COMMAND_HELP)
+            if name in handlers:
+                handlers[name](*args)
+
+    def queue_task_action(self, name):
+        if self.task is None or self.task.step is None:
+            self.log('No VLM task step is active; start one with v <task>.')
+        else:
+            self.task_actions.append(name)
 
     def update_task(self, color):
         """Start a pending VLM task, run queued task commands and apply finished VLM calls."""

@@ -262,3 +262,19 @@ def test_superflex_runner_receives_original_preprocessing_args(pipeline, monkeyp
                               checkpoint_dir=inference.repo_path('checkpoints/explicit'),
                               device='cpu', denoise=settings[0], complete=settings[1],
                               canonical=settings[2], uniform=settings[3])]
+
+
+def test_commands_update_prompts_and_loop_flags(pipeline):
+    system = pipeline.system
+    system.task_actions, system.running, system.save_requested = [], True, False
+    system.handle([('text', 'mug'), ('bbox', [1, 1, 4, 4]), ('save',), ('check',), ('help',),
+                   ('task', 'lift the mug'), ('unknown',)])
+    assert system.texts == ['mug'] and system.bboxes == [[1, 1, 4, 4]]
+    assert system.save_requested and system.pending_task == 'lift the mug' and system.running
+    assert not system.task_actions
+    assert 'No VLM task step is active; start one with v <task>.' in pipeline.messages
+    assert inference.COMMAND_HELP in pipeline.messages
+    system.handle([('clear_bboxes',)])
+    assert system.texts == ['mug'] and system.bboxes == []
+    system.handle([('clear',), ('quit',)])
+    assert not system.prompted and not system.running
