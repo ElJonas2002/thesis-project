@@ -1,0 +1,70 @@
+[12:11:17] Run folder: /tmp/e1_o1/runs/new2/20261207_121117
+[12:11:17] FastSAM models/FastSAM-x.pt on cuda
+[12:11:18] SuperFlex (default checkpoint) on cuda
+[12:11:18] Camera RealSense D435 926522072420 (playback /home/jonas02/projects/thesis-project/logs/dsqvla/20261130_153437/camera.db3), 640x480
+[12:11:18] t <text>: text prompt (comma-separated, empty clears it) | b x1 y1 x2 y2: add a box prompt | c: clear prompts (wait) | s: save frame | v <task>: VLM task | n: ask the VLM if the step is done | f: force next step | r: re-ask the VLM for the box | q: quit
+[12:11:18] Prompt: texts=[] boxes=[]
+[12:11:18] Run e7d45e9c5d1242a596f69e47eb4d9013 clock pair (SDK to host receive): 1796074478710.602 ms -> 8211.164853939 monotonic s, 1796667078.0485353 Unix s; calibration=10da4d2ff1ddff0db2629dd99acfcbad4a1aee0bd7bfe521274a2b4115ba35bf
+[12:11:19] Saved frame_000000
+[12:11:19]  0.9 FPS | 0 masks | 0 obj, 0 SQ | seg 1124 ms, SQ 0 ms | no target: EMPTY_MASK
+[12:11:21] Saved frame_000025
+[12:11:22] 13.8 FPS | 1 masks | 1 obj, 4 SQ | seg 42 ms, SQ 41 ms
+[12:11:24] Saved frame_000050
+[12:11:25] 12.6 FPS | 1 masks | 1 obj, 7 SQ | seg 45 ms, SQ 32 ms
+[12:11:26] Saved frame_000075
+[12:11:28] 11.6 FPS | 1 masks | 1 obj, 6 SQ | seg 46 ms, SQ 44 ms
+[12:11:29] Saved frame_000100
+[12:11:31] 12.6 FPS | 1 masks | 1 obj, 7 SQ | seg 48 ms, SQ 27 ms
+[12:11:32] Saved frame_000125
+[12:11:34] Saved frame_000150
+[12:11:34] 12.3 FPS | 1 masks | 1 obj, 6 SQ | seg 46 ms, SQ 39 ms
+[12:11:37] Saved frame_000175
+[12:11:38] 11.3 FPS | 1 masks | 1 obj, 5 SQ | seg 50 ms, SQ 78 ms
+[12:11:40] Saved frame_000200
+[12:11:41] 12.0 FPS | 1 masks | 1 obj, 6 SQ | seg 48 ms, SQ 26 ms
+[12:11:43] Saved frame_000225
+[12:11:44] 12.1 FPS | 1 masks | 1 obj, 6 SQ | seg 49 ms, SQ 29 ms
+[12:11:45] Saved frame_000250
+[12:11:48] 11.3 FPS | 1 masks | 1 obj, 4 SQ | seg 48 ms, SQ 36 ms
+[12:11:48] Saved frame_000275
+[12:11:51] Saved frame_000300
+[12:11:51] 11.2 FPS | 1 masks | 1 obj, 4 SQ | seg 48 ms, SQ 43 ms
+[12:11:54] Saved frame_000325
+[12:11:55] 11.5 FPS | 1 masks | 1 obj, 4 SQ | seg 49 ms, SQ 49 ms
+[12:11:57] Saved frame_000350
+[12:11:58] 10.9 FPS | 1 masks | 1 obj, 6 SQ | seg 53 ms, SQ 30 ms
+[12:12:00] Saved frame_000375
+[12:12:02] 11.6 FPS | 1 masks | 1 obj, 5 SQ | seg 50 ms, SQ 35 ms
+[12:12:03] Saved frame_000400
+[12:12:05] 11.7 FPS | 1 masks | 1 obj, 3 SQ | seg 52 ms, SQ 29 ms
+[12:12:06] Saved frame_000425
+[12:12:09] Saved frame_000450
+[12:12:09] 12.2 FPS | 1 masks | 1 obj, 2 SQ | seg 48 ms, SQ 32 ms
+[12:12:12] Saved frame_000475
+[12:12:12] 11.8 FPS | 1 masks | 1 obj, 2 SQ | seg 47 ms, SQ 31 ms
+[12:12:14] Saved frame_000500
+[12:12:15] 12.1 FPS | 1 masks | 1 obj, 2 SQ | seg 50 ms, SQ 28 ms
+[12:12:17] Saved frame_000525
+[12:12:19] 12.4 FPS | 1 masks | 1 obj, 3 SQ | seg 48 ms, SQ 30 ms
+[12:12:20] Saved frame_000550
+[12:12:22] 12.0 FPS | 1 masks | 1 obj, 2 SQ | seg 49 ms, SQ 32 ms
+[12:12:23] Saved frame_000575
+[12:12:25] Saved frame_000600
+[12:12:25] 12.1 FPS | 1 masks | 1 obj, 2 SQ | seg 51 ms, SQ 28 ms
+[12:12:28] Saved frame_000625
+[12:12:29] 12.4 FPS | 1 masks | 1 obj, 2 SQ | seg 51 ms, SQ 28 ms
+[12:12:31] Saved frame_000650
+[12:12:32] 12.3 FPS | 1 masks | 1 obj, 2 SQ | seg 54 ms, SQ 28 ms
+[12:12:34] Saved frame_000675
+[12:12:36] 11.1 FPS | 1 masks | 1 obj, 2 SQ | seg 52 ms, SQ 36 ms
+[12:12:37] Saved frame_000700
+[12:12:39] 10.6 FPS | 1 masks | 1 obj, 2 SQ | seg 49 ms, SQ 47 ms
+[12:12:40] Saved frame_000725
+[12:12:43] Saved frame_000750
+[12:12:43] 11.4 FPS | 1 masks | 1 obj, 5 SQ | seg 67 ms, SQ 44 ms
+[12:12:46] Saved frame_000775
+[12:12:46] 10.9 FPS | 1 masks | 1 obj, 2 SQ | seg 54 ms, SQ 55 ms
+[12:12:49] Saved frame_000800
+[12:12:50] 11.2 FPS | 1 masks | 1 obj, 2 SQ | seg 48 ms, SQ 31 ms
+[12:12:56] End of recording.
+[12:12:56] Processed 818 frames; shutting down.
