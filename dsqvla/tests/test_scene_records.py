@@ -82,6 +82,8 @@ def test_recorded_primitives_and_plane_load_without_conversion():
     repo = Path(__file__).resolve().parents[2]
     fixture = Path(os.environ.get(
         'D0_RECORDED_FIXTURE', repo / 'logs/dsqvla/20261125_110239/frame_000006'))
+    if not fixture.exists():
+        pytest.skip(f'recorded frame {fixture} is not available (logs/ is not versioned)')
     with np.load(fixture / 'superquadrics.npz', allow_pickle=False) as data, \
             np.load(fixture / 'plane.npz', allow_pickle=False) as plane:
         rows = data['records']
