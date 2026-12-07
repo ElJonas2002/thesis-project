@@ -324,3 +324,9 @@ def test_manual_prompt_during_a_vlm_task_drops_the_vlm_box(pipeline, command, te
     assert system.texts == texts and system.bboxes == bboxes
     if command[0] == 'bbox':
         assert system.grounding.active and pipeline.step(1)['bboxes'] == [[1, 1, 4, 4]]
+
+
+def test_hand_drawn_box_is_recorded_as_a_manual_target(pipeline):
+    pipeline.system.set_prompt(bboxes=[BOX])
+    selected = pipeline.step(0)['selected_object']
+    assert selected.task_id == 'manual' and selected.target_id.startswith('manual/target-')

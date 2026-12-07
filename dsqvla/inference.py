@@ -158,7 +158,7 @@ class SQPerceptionSystem:
             self.log(f'No prompt; {IDLE_STATUS}.')
 
     def configure_prompt(self, texts=None, bboxes=None, *, box_source: BoxSource | None = None,
-                         task_id='d0', action_id='ground'):
+                         task_id='manual', action_id='ground'):
         if isinstance(texts, str):
             texts = parse_prompt(texts)
         if box_source is not None and (texts or bboxes):
@@ -180,7 +180,7 @@ class SQPerceptionSystem:
             self.bboxes = []
 
     def set_prompt(self, texts=None, bboxes=None, *, box_source: BoxSource | None = None,
-                   task_id='d0', action_id='ground'):
+                   task_id='manual', action_id='ground'):
         """
         Replace the prompts: `texts` is a comma-separated string or a list of strings, `bboxes`
         a list of `[x1, y1, x2, y2]` in colour-image pixels. Alternatively supply a `box_source`.
