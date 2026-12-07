@@ -120,3 +120,8 @@ def test_task_commands_parse():
     assert [parse_command(k) for k in 'nfr'] == [('check',), ('next',), ('retry',)]
     with pytest.raises(ValueError):
         parse_command('v')
+
+
+def test_planner_rejects_unknown_settings():
+    with pytest.raises(TypeError, match='bbox_fromat'):
+        VLMPlanner('http://vlm/v1', 'model', bbox_fromat='norm1000')

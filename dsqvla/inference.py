@@ -70,6 +70,7 @@ class SQPerceptionSystem:
         self.cfg = cfg
         self.pending_task, self.task_actions = task, []
         self.init_logging()
+        self.init_planner()
         self.init_grounding()
         self.init_segmenter()
         self.init_superquadrics()
@@ -83,6 +84,12 @@ class SQPerceptionSystem:
         self.log = Logger(self.run_dir / 'run.log')
         OmegaConf.save(self.cfg, self.run_dir / 'config.yaml')
         self.log(f'Run folder: {self.run_dir}')
+
+    def init_planner(self):
+        """The VLM client, built once so a bad `planner:` setting fails at startup."""
+        settings = dict(self.cfg.planner)
+        self.check_every_s = settings.pop('check_every_s')
+        self.planner = VLMPlanner(**settings, log=self.log)
 
     def init_grounding(self):
         self.grounding = GroundingBridge(check_bboxes, self.log, **dict(self.cfg.get('grounding', {})))
@@ -225,9 +232,8 @@ class SQPerceptionSystem:
             self.end_task()
             self.set_prompt()
             self.task_count += 1
-            planner = VLMPlanner(**dict(self.cfg.planner), log=self.log)
-            self.task = TaskSession(planner, self.pending_task, color, self.log,
-                                    self.cfg.planner.get('check_every_s', 0))
+            self.task = TaskSession(self.planner, self.pending_task, color, self.log,
+                                    self.check_every_s)
             self.pending_task = None
         if self.task is None:
             return
@@ -408,6 +414,7 @@ class SQPerceptionSystem:
     def close(self):
         self.log(f'Processed {self.count} frames; shutting down.')
         self.end_task()
+        self.planner.close()
         self.camera.stop()
         if self.window:
             self.window.close()

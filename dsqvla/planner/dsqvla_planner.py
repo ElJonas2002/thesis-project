@@ -98,14 +98,16 @@ def parse_answer(reply: str) -> bool | None:
 class VLMPlanner:
     def __init__(self, base_url: str, model_name: str, *, bbox_format: str = 'norm1000',
                  timeout_s: float = 60.0, max_tokens: int = 512, min_pixels: int = 3136,
-                 max_pixels: int = 1003520, log=print, client: httpx.Client | None = None,
-                 **_ignored):
+                 max_pixels: int = 1003520, log=print, client: httpx.Client | None = None):
         if bbox_format not in BBOX_FORMATS:
             raise ValueError(f'unknown bbox_format {bbox_format!r}; choose from {BBOX_FORMATS}')
 
         self.model_name, self.bbox_format, self.max_tokens = model_name, bbox_format, max_tokens
         self.min_pixels, self.max_pixels, self.log = min_pixels, max_pixels, log
         self.client = client or httpx.Client(base_url=base_url.rstrip('/'), timeout=timeout_s)
+
+    def close(self) -> None:
+        self.client.close()
 
     def chat(self, content: list[dict]) -> str:
         start = time.perf_counter()

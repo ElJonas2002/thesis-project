@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -285,3 +286,15 @@ def test_runs_started_in_the_same_second_get_separate_folders(tmp_path, monkeypa
     monkeypatch.setattr(utils.time, 'strftime', lambda fmt: '20261207_120000')
     first, second = utils.make_run_dir(tmp_path), utils.make_run_dir(tmp_path)
     assert first.name == '20261207_120000' and second.name == '20261207_120000_1'
+
+
+def test_planner_is_built_once_from_config_and_closed_with_the_system(pipeline):
+    system = pipeline.system
+    system.cfg.planner.check_every_s = 3
+    system.init_planner()
+    planner = system.planner
+    assert system.check_every_s == 3 and planner.bbox_format == system.cfg.planner.bbox_format
+    system.count, system.camera, system.window = 0, SimpleNamespace(stop=lambda: None), None
+    system.log = Mock()
+    system.close()
+    assert planner.client.is_closed
