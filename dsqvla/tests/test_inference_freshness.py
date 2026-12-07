@@ -278,3 +278,10 @@ def test_commands_update_prompts_and_loop_flags(pipeline):
     assert system.texts == ['mug'] and system.bboxes == []
     system.handle([('clear',), ('quit',)])
     assert not system.prompted and not system.running
+
+
+def test_runs_started_in_the_same_second_get_separate_folders(tmp_path, monkeypatch):
+    from dsqvla.inference_utils import utils
+    monkeypatch.setattr(utils.time, 'strftime', lambda fmt: '20261207_120000')
+    first, second = utils.make_run_dir(tmp_path), utils.make_run_dir(tmp_path)
+    assert first.name == '20261207_120000' and second.name == '20261207_120000_1'

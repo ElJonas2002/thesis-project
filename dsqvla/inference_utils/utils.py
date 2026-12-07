@@ -1,4 +1,5 @@
 """Config loading, logging, runtime commands and run-folder writers for `dsqvla.inference`."""
+import itertools
 import json
 import os
 import select
@@ -35,9 +36,16 @@ def repo_path(path):
 
 
 def make_run_dir(root):
-    folder = Path(repo_path(root)) / time.strftime('%Y%m%d_%H%M%S')
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
+    """A new `<root>/<YYYYmmdd_HHMMSS>` folder; `_1`, `_2`, ... when that second is taken."""
+    stamp = Path(repo_path(root)) / time.strftime('%Y%m%d_%H%M%S')
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    for attempt in itertools.count():
+        folder = stamp.with_name(f'{stamp.name}_{attempt}') if attempt else stamp
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            continue
+        return folder
 
 
 class Logger:
