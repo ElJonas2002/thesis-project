@@ -78,8 +78,9 @@ class RealSenseCamera:
                   0.0, intrinsics.fy, intrinsics.ppy,
                   0.0, 0.0, 1.0]
         name = device.get_info(rs.camera_info.name)
-        serial = device.get_info(rs.camera_info.serial_number)
-        self.description = f'{name} {serial}' + (f' (playback {self.bag})' if self.bag else '')
+        self.device_serial = device.get_info(rs.camera_info.serial_number)
+        self.description = (f'{name} {self.device_serial}'
+                            + (f' (playback {self.bag})' if self.bag else ''))
         return self
 
     def read(self):
@@ -87,18 +88,19 @@ class RealSenseCamera:
         Next aligned frame as a dict with `color` (H, W, 3) uint8 BGR, `depth` (H, W) float32
         metres (0 where invalid), `timestamp` (ms) and `frame_number`; None at the end of a bag.
         """
-        try:
-            frames = self.pipeline.wait_for_frames(self.timeout_ms)
-        except RuntimeError:
-            if self.playback is not None:
-                return None
-            raise
-        for block in self.filters:
-            frames = block.process(frames).as_frameset()
-        frames = self.align.process(frames)
-        color_frame, depth_frame = frames.get_color_frame(), frames.get_depth_frame()
-        if not color_frame or not depth_frame:
-            return self.read()
+        while True:
+            try:
+                frames = self.pipeline.wait_for_frames(self.timeout_ms)
+            except RuntimeError:
+                if self.playback is not None:
+                    return None
+                raise
+            for block in self.filters:
+                frames = block.process(frames).as_frameset()
+            frames = self.align.process(frames)
+            color_frame, depth_frame = frames.get_color_frame(), frames.get_depth_frame()
+            if color_frame and depth_frame:
+                break
 
         # Copies: the SDK recycles the frame buffers once the frames are released.
         color = np.asanyarray(color_frame.get_data()).copy()

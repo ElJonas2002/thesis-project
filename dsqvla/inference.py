@@ -123,9 +123,8 @@ class SQPerceptionSystem:
                                       depth=tuple(cam.depth), filters=tuple(cam.filters),
                                       median_blur=cam.median_blur).start()
         self.rays = camera_rays(self.camera.k, self.camera.width, self.camera.height)
-        # The existing camera interface exposes the SDK serial in its description.
-        serial = self.camera.description.partition(' (playback ')[0].rsplit(' ', 1)[-1]
-        calibration = (serial, self.camera.width, self.camera.height, self.camera.k)
+        calibration = (self.camera.device_serial, self.camera.width, self.camera.height,
+                       self.camera.k)
         self.calibration_version = sha256(repr(calibration).encode('ascii')).hexdigest()
         self.log(f'Camera {self.camera.description}, {self.camera.width}x{self.camera.height}'
                  + (f', recording to {record}' if record else ''))
@@ -231,7 +230,7 @@ class SQPerceptionSystem:
             self.pending_task = None
         if self.task is None:
             return
-        actions, self.task_actions = getattr(self, 'task_actions', []), []
+        actions, self.task_actions = self.task_actions, []
         for action in actions:
             if action == 'check':
                 self.task.check(color)
@@ -250,7 +249,7 @@ class SQPerceptionSystem:
             self.end_task()
             self.set_prompt()
             return
-        _, index, step = event
+        index = event[1]
         self.set_prompt(box_source=self.task.box_source(), task_id=f'task-{self.task_count}',
                         action_id=f'step-{index + 1}')
 
@@ -406,7 +405,7 @@ class SQPerceptionSystem:
             self.close()
 
     def close(self):
-        self.log(f'Processed {getattr(self, "count", 0)} frames; shutting down.')
+        self.log(f'Processed {self.count} frames; shutting down.')
         self.end_task()
         self.camera.stop()
         if self.window:
