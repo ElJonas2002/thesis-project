@@ -11,8 +11,21 @@ names are upstream's, so its checkpoints load unchanged. Changes from upstream:
 - Options that none of the shipped checkpoints use (masked or swapped attention, learnable or no
   positional encoding) are refused rather than carried. Without them, upstream's `DecoderLayer`
   is exactly PyTorch's `nn.TransformerDecoderLayer`, which is used instead.
+- A config that omits `masked_attention`, `swapped_attention` or `pos_encoding_type` gets
+  upstream's training default (off, off, sinusoidal); upstream raised on the missing key.
 - No training-time weight initialisation; weights come from the checkpoint.
-- Checkpoints load strictly, through `torch.load(weights_only=True)`.
+- The quaternion is normalised once; upstream normalised it a second time inside `quat2mat`
+  (changes the rotation by at most ~1e-16 in float64).
+- The positional encoding is built on the CPU (upstream allocated it on 'cuda'), so the model
+  builds and loads without a GPU; the checkpoint's buffer overwrites it either way.
+- Checkpoints load strictly, through `torch.load(weights_only=True)`, and `load_superflex` freezes
+  the parameters (`requires_grad_(False)`).
+
+None of these changes the outputs beyond float rounding. The model is not bit-identical to
+upstream on the GPU, for two reasons: frozen parameters make PyTorch's attention take a different
+kernel path (about 3e-6 per decoder layer; 0 when upstream is frozen too), and the PVCNN
+voxelization sums with atomicAdd in a varying order. With deterministic cuDNN and TF32 off, the
+port matches upstream to about 1e-5 (dsqvla/tests/test_superflex_parity.py).
 """
 import math
 from pathlib import Path

@@ -3,7 +3,17 @@ SuperFlex point encoder: three stacked point-voxel convolutions (PVConv, Liu et 
 
 Adapted from SuperFlex `superflex/models/point_encoder.py` (github.com/GabrielTavernini/superflex
 @ 15b63b2, MIT, see LICENSE). Module and attribute names are upstream's, so its checkpoints load
-unchanged. Inference only.
+unchanged. Inference only. Changes from upstream, none of which changes the outputs:
+
+- `StackedPVConv` keeps its layers in a `ModuleList` and passes features and coordinates as two
+  arguments; upstream chained a `Sequential` over `(features, coords)` tuples. The parameter
+  names (`stacked_pvconv.0...`) are the same.
+- `SharedMLP` builds the single layer the checkpoints use; upstream also accepted a list of
+  widths and a 2D variant.
+- `Voxelization` no longer `detach()`es the coordinates (no gradients at inference), and
+  `extra_repr` is gone.
+- `PVConv` always devoxelizes in inference mode; upstream passed `self.training`, which is False
+  in eval mode.
 """
 import torch
 from torch import nn

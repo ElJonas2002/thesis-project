@@ -2,8 +2,9 @@
 PVCNN voxelization ops for the SuperFlex point encoder: CUDA only, compiled on first use.
 
 Adapted from SuperFlex (github.com/GabrielTavernini/superflex @ 15b63b2, MIT, see ../LICENSE),
-whose ops come from PVCNN (github.com/mit-han-lab/pvcnn, MIT). The C++/CUDA sources in `src/`
-are copied unchanged, including this repo's earlier local build patch.
+whose ops come from PVCNN (github.com/mit-han-lab/pvcnn, MIT, © 2018 Zhijian Liu, Haotian Tang,
+Yujun Lin; see LICENSE in this folder). The C++/CUDA sources in `src/` are copied unchanged,
+including this repo's earlier local build patch.
 
 Changes from upstream: the extension is built on the first call instead of at import, the
 toolchain set-up no longer writes into the source tree, and the ops are inference only
