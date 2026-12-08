@@ -9,11 +9,9 @@
 #   pip install -r requirements.txt
 #   cd superdec && pip install -e . --no-deps && bash scripts/download_checkpoints.sh
 #
-# Optional SuperFlex backend (no extra pip packages for inference; see logbook Step 10d):
-#   git clone https://github.com/GabrielTavernini/superflex.git && git -C superflex checkout 15b63b2
-#   git -C superflex apply ../scripts/patches/superflex_pvcnn_build.patch
-#   cd superflex && bash scripts/download_checkpoints.sh
-#   python setup_sampler.py build_ext --inplace   # only for the deformable_sq parity tests
+# SuperFlex: the network is vendored in dsqvla/decomposition/superflex (no extra pip packages);
+# its checkpoints go in models/superflex:
+#   bash scripts/download_superflex_checkpoints.sh
 
 --extra-index-url https://download.pytorch.org/whl/cu130
 
@@ -21,7 +19,7 @@
 torch==2.14.0
 torchvision==0.29.0
 
-# nvcc for SuperDec's PVCNN JIT extension: must match torch's CUDA runtime (13.0) exactly.
+# nvcc for the PVCNN JIT extensions of SuperFlex and SuperDec: must match torch's CUDA runtime (13.0) exactly.
 # Also requires host compiler g++-13 (sudo apt install g++-13).
 nvidia-cuda-nvcc==13.0.88
 nvidia-cuda-crt==13.0.88
