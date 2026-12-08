@@ -51,7 +51,7 @@ The path from *"open the camera"* to *"publish one set of superquadrics per obje
 
 > *"Keep whatever lies at a reasonable depth AND above the table."*
 
-All the geometric operations live in [bgrem_utils.py](../src/intel_realsense/intel_realsense/bgrem_utils.py) and are shared by every segmentation node.
+All the geometric operations live in `bgrem_utils.py` (ROS package, removed) and are shared by every segmentation node.
 
 ***I*: Colour/depth synchronisation.** Colour and aligned depth arrive on separate topics; `ApproximateTimeSynchronizer` pairs them within 50 ms (100 ms in `fastsam_node`, whose inference is slower).
 
@@ -113,7 +113,7 @@ The geometric method cannot split **touching objects** (one blob). U²-Net was t
 
 #### Step 6 — Hybrid segmentation: FastSAM + table geometry (adopted)
 
-`fastsam_node` ([fastsam_bgrem.py](../src/intel_realsense/intel_realsense/fastsam_bgrem.py)) combines a class-agnostic instance segmenter with the RANSAC table:
+`fastsam_node` (`fastsam_bgrem.py` (ROS package, removed)) combines a class-agnostic instance segmenter with the RANSAC table:
 
 1. **FastSAM** (YOLOv8-seg backbone, "segment everything") produces candidate masks.
 2. **Geometric filter**: a mask is kept only if
@@ -125,13 +125,13 @@ The geometric method cannot split **touching objects** (one blob). U²-Net was t
 
 #### Step 7 — Segmentation benchmark
 
-The script [eval_segmentation.py](../scripts/eval_segmentation.py) evaluates every method on GraspNet-1Billion (RealSense, scenes 90–99, 320 frames, 640×480) with UOIS metrics, point-cloud and superquadrics quality. Definitions and results can be found in [SQ_METRICS.md](metrics_sq/SQ_METRICS.md).
+The script [eval_segmentation.py](../../../scripts/eval_segmentation.py) evaluates every method on GraspNet-1Billion (RealSense, scenes 90–99, 320 frames, 640×480) with UOIS metrics, point-cloud and superquadrics quality. Definitions and results can be found in `SQ_METRICS.md` (removed).
 
 ### 2.2 Shape abstraction: SuperDec
 
 #### Step 8 — Offline validation and preprocessing
 
-[superdec_offline.py](../scripts/superdec_offline.py) runs the `normalized` checkpoint on the clouds captured by the `~/snapshot` service of `fastsam_node` (which writes `snapshots/<timestamp>/objNN.ply` plus `plane.npz`). All preprocessing now lives in [superdec_utils.py](../src/intel_realsense/intel_realsense/superdec_utils.py), so the bench and the ROS node run **the same code path**. On a headless server `--export` writes the fitted meshes and the segmented clouds as PLY pairs to open elsewhere.
+`superdec_offline.py` (removed) runs the `normalized` checkpoint on the clouds captured by the `~/snapshot` service of `fastsam_node` (which writes `snapshots/<timestamp>/objNN.ply` plus `plane.npz`). All preprocessing now lives in `superdec_utils.py` (removed), so the bench and the ROS node run **the same code path**. On a headless server `--export` writes the fitted meshes and the segmented clouds as PLY pairs to open elsewhere.
 
 | Switch | What it does | Why |
 |---|---|---|
@@ -251,7 +251,7 @@ LM was accepted on every primitive. It mainly corrects extents, centre and orien
 | `merge_trim` [`--merge-trim`] | 0.01 | Quantile trimmed for axes, centre and extents of a merged primitive |
 | `merge_adjacency` [`--merge-adjacency`] | 0.05 | Max gap between primitives that may merge (normalised units) |
 
-**Tests.** 24 pytest tests in [test_superdec_merge.py](../src/intel_realsense/test/test_superdec_merge.py) (CPU synthetic + 1 CUDA LM test): cube on table / free pose with seed, cylinder, uneven density + outliers, cube split in 2/4 (with/without noise) merges back, separate objects never merge, L-shape stays 2, curved chain does not collapse, unmerged groups keep network parameters exactly, orphan points reassigned, fallback when all groups are tiny, batch padding, determinism, area-weighted samples, `lm_stage` after merge. Plugin autoload must be disabled (the ROS `launch_testing` plugin needs `lark`, absent in the venv):
+**Tests.** 24 pytest tests in `test_superdec_merge.py` (removed) (CPU synthetic + 1 CUDA LM test): cube on table / free pose with seed, cylinder, uneven density + outliers, cube split in 2/4 (with/without noise) merges back, separate objects never merge, L-shape stays 2, curved chain does not collapse, unmerged groups keep network parameters exactly, orphan points reassigned, fallback when all groups are tiny, batch padding, determinism, area-weighted samples, `lm_stage` after merge. Plugin autoload must be disabled (the ROS `launch_testing` plugin needs `lark`, absent in the venv):
 
 ```bash
 cd src/intel_realsense && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ../../.venv/bin/python -m pytest test/test_superdec_merge.py
@@ -290,8 +290,8 @@ cd src/intel_realsense && PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ../../.venv/bin/pytho
 | Stage | Main output |
 |---|---|
 | Setup | Upstream repo, build patch, checkpoints, GT meshes |
-| Deformable SQ maths | [deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py) |
-| Backend runner | [superflex_utils.py](../src/intel_realsense/intel_realsense/superflex_utils.py) |
+| Deformable SQ maths | `deformable_sq.py` (ROS package, removed) |
+| Backend runner | `superflex_utils.py` (ROS package, removed) |
 | F3 — Node integration | `backend` parameter, `~/superquadrics` topic |
 | Offline bench | `superdec_offline.py --backend superflex` |
 | F4 — Shared quality metrics | One Chamfer / F-score scorer for both backends |
@@ -308,41 +308,41 @@ python setup_sampler.py build_ext --inplace && rm -rf build   # only for the par
 ```
 
 - **Checkpoints:** `superflex/checkpoints/{robust,superflex,unsup_robust,base}`. `base` is rigid, is not fetched by the script and keeps its config under `superdec:`.
-- **Build patch** ([superflex_pvcnn_build.patch](../scripts/patches/superflex_pvcnn_build.patch)): the same CUDA 13 / g++-13 / C++20 fix as `superdec/`, plus its own extension name (see the main [README](../README.md)). Inference needs no extra pip package.
+- **Build patch** (`superflex_pvcnn_build.patch` (removed)): the same CUDA 13 / g++-13 / C++20 fix as `superdec/`, plus its own extension name (see the main [README](../../../README.md)). Inference needs no extra pip package.
 - **Smoke test** (RTX 4080 Laptop, 4096 points, snapshot `20261022_150609`): all five checkpoints give finite outputs. The network forward takes 6.5–9.5 ms (B=1) and 11.3–11.5 ms (B=4), with 146 MiB peak VRAM with all five loaded. SuperDec and SuperFlex can run in the same process. One capture only; not a comparison.
 - **Ground-truth meshes:** GraspNet object models from the Hugging Face mirror `DravenALG/GraspNet-1Billion` (`models.tar`, 12.8 GB) in `datasets/GraspNet-1Billion/models/000–087`. With the per-view 6D poses they give full-object ground truth for real RealSense captures.
 
-**Deformable superquadric maths** ([deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py)).
+**Deformable superquadric maths** (`deformable_sq.py` (ROS package, removed)).
 
 - **Same distance as SuperFlex's training loss** (`superflex/loss/utils.py::sdf_batch`): radial distance $\lVert x_{local}\rVert\,(1 - F^{-\varepsilon_1/2})$, with the norm taken before undoing the deformation. It is not Euclidean once the primitive bends, so evaluation uses Euclidean Chamfer (F4).
 - **Stable bending.** SuperFlex divides by $k$, which loses the bend in float32 for small $k$. The maps are rewritten in terms of $kw$, so $k = 0$ is exactly the identity and float32 matches float64 to 2e-7.
 - **Rigid parity.** With $\tau = k = 0$ the results are bit-identical to `superdec_utils`, so both backends are scored by one code path.
 - **Units:** `bending_k` is in 1/length and is divided by the object scale when denormalising.
-- **Tests:** 16 in [test_deformable_sq.py](../src/intel_realsense/test/test_deformable_sq.py), including parity with SuperFlex's own code (these need the `superflex/` checkout and its built `fast_sampler`).
+- **Tests:** 16 in `test_deformable_sq.py` (ROS package, removed), including parity with SuperFlex's own code (these need the `superflex/` checkout and its built `fast_sampler`).
 - **Known issue (not fixed):** `superdec_utils.surface_samples` builds its grid in float32, so for boxy primitives ($\varepsilon \approx 0.1$) the pole and meridian vertices land on the wrong side and the mesh folds (test box area 3.757 vs. 3.620). `deformable_sq` avoids this (`POLE_EPS`). Fixing `superdec_utils` would change merge results and needs its own baseline.
 
-**Backend runner** ([superflex_utils.py](../src/intel_realsense/intel_realsense/superflex_utils.py)).
+**Backend runner** (`superflex_utils.py` (ROS package, removed)).
 
 - `make_runner(backend, repo_root='.', checkpoint_dir='', **kwargs)` returns a `SuperDecRunner` or a `SuperFlexRunner`. An empty `checkpoint_dir` selects `normalized` (SuperDec) or `robust` (SuperFlex).
 - The runner runs in stages: `prepare_batch` → network → merge/LM → `postprocess`. Each call stores per-stage times in `last_timings`; `profile=True` synchronises CUDA so the times are exact.
 - `SuperFlexRunner` uses the same preprocessing and adds `tapering` (P, 2), `bending_k` (P, 3) **in 1/m** and `bending_a` (P, 3) in rad, in (z, x, y) order. **Merge and LM are forced off**, because they fit rigid shapes and would drop the deformations.
 - The refactored `SuperDecRunner` is bit-identical to the previous code in 6 configurations (recorded network output, snapshot `20261022_150609`).
-- **Tests:** 8 in [test_superflex_runner.py](../src/intel_realsense/test/test_superflex_runner.py). The CUDA tests need the venv on `PATH` as an **absolute** path:
+- **Tests:** 8 in `test_superflex_runner.py` (ROS package, removed). The CUDA tests need the venv on `PATH` as an **absolute** path:
 
   ```bash
   cd src/intel_realsense && PATH=$(realpath ../../.venv/bin):$PATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 ../../.venv/bin/python -m pytest test/test_superflex_runner.py
   ```
 
-**Node integration** ([superdec_node.py](../src/intel_realsense/intel_realsense/superdec_node.py), [sq_launch.py](../src/intel_realsense/launch/sq_launch.py)).
+**Node integration** (`superdec_node.py` (ROS package, removed), `sq_launch.py` (ROS package, removed)).
 
 - New parameters / launch args `backend` and `checkpoint_dir` (empty = backend default). With `superflex`, the `merge*` / `lm*` parameters are ignored.
 - **New topic `~/superquadrics`** (`sensor_msgs/PointCloud2`, one 84-byte record per primitive; layout in §3). A `PointCloud2` keeps the header (frame, stamp) and needs no new interface package on the Windows/WSL client. A typed message remains the long-term option (§6).
 - **Markers** are drawn with `deformable_sq.surface_mesh`, so SuperFlex primitives appear deformed in RViz.
-- **Tests:** 4 in [test_superdec_node.py](../src/intel_realsense/test/test_superdec_node.py) (ROS sourced).
+- **Tests:** 4 in `test_superdec_node.py` (ROS package, removed) (ROS sourced).
 - **ROS 2 check** (snapshot replay, single run): both backends publish one record per marker, in the input frame. Warm service time for 4 objects: SuperFlex 0.07–0.08 s, SuperDec 0.15–0.17 s.
 - The installed package is a copy: run `colcon build --packages-select intel_realsense` before `ros2 launch intel_realsense sq_launch.py`.
 
-**Offline bench** ([superdec_offline.py](../scripts/superdec_offline.py)).
+**Offline bench** (`superdec_offline.py` (removed)).
 
 - `--backend {superdec,superflex}` (default `superdec`); an empty `--checkpoint-dir` selects the backend default.
 - With `superflex`, `--merge` and `--lm` are ignored with a message.
@@ -358,7 +358,7 @@ python setup_sampler.py build_ext --inplace && rm -rf build   # only for the par
 - **Coverage:** 399 scored batches, 2,281 matched objects. One U²-NetP frame (scene 91, view 192) had no instances; SuperFlex never returned an empty prediction.
 - **Result:** FastSAM-x + SuperFlex is best on every quality metric: Chamfer-L1 **10.343 ± 1.957 mm**, Chamfer-L2 **324.181 ± 277.768 mm²**, radial error **8.573 ± 3.062 mm**, F-score **0.1009 ± 0.0322** (frame means ± std; no significance test, no paired SuperDec run).
 - **Note:** the U²-Net module removed in `7910c47` was restored from `7910c47^` only inside ignored run artifacts; no source changes were made.
-- **Data:** CSVs in [metrics_sq/20261103_superflex](metrics_sq/20261103_superflex/); original CSVs untouched; combined table in the [metrics README](metrics_sq/README.md). Consistency checks on the CSVs passed.
+- **Data:** CSVs in [metrics_sq/20261103_superflex](../../../docs/metrics_sq/20261103_superflex); original CSVs untouched; combined table in the [metrics README](../../../docs/metrics_sq/README.md). Consistency checks on the CSVs passed.
 
 **Pending:** paired SuperDec vs. SuperFlex experiment, full-object occupancy GT, and repeated isolated timing.
 
@@ -366,7 +366,7 @@ python setup_sampler.py build_ext --inplace && rm -rf build   # only for the par
 
 #### Step 11 — `superdec_node`
 
-[superdec_node.py](../src/intel_realsense/intel_realsense/superdec_node.py) turns the instance cloud into superquadrics:
+`superdec_node.py` (ROS package, removed) turns the instance cloud into superquadrics:
 
 - **Separate node**: loading torch/CUDA and running inference would stall the 30 Hz segmentation callback.
 - **Inputs**: `/fastsam_node/foreground/points` and the table plane on `/fastsam_node/foreground/plane`, published **latched** (`TRANSIENT_LOCAL`) as `[nx, ny, nz, d]` so the node gets it even if it starts late.
@@ -378,11 +378,11 @@ python setup_sampler.py build_ext --inplace && rm -rf build   # only for the par
 
 #### Step 12 — Launch file
 
-[sq_launch.py](../src/intel_realsense/launch/sq_launch.py) starts `fastsam_node` and `superdec_node` with all the arguments exposed.
+`sq_launch.py` (ROS package, removed) starts `fastsam_node` and `superdec_node` with all the arguments exposed.
 
 #### Step 13 — Headless prompting: `prompt_cli`
 
-Prompting used to require the OpenCV window (`t` key) and a dedicated `gnome-terminal`, since `ros2 launch` does not forward stdin. [prompt_cli.py](../src/intel_realsense/intel_realsense/prompt_cli.py) decouples it:
+Prompting used to require the OpenCV window (`t` key) and a dedicated `gnome-terminal`, since `ros2 launch` does not forward stdin. `prompt_cli.py` (ROS package, removed) decouples it:
 
 - **Separate node** run with `ros2 run intel_realsense prompt_cli` in any terminal; works with `show_window:=false`.
 - **Keys**: `t` types a comma-separated prompt, `c` segments everything, `s` captures the current frame (see Step 15), `q` quits. Piped stdin publishes one prompt per line (`echo "cup, bowl" | ros2 run …`).
@@ -391,7 +391,7 @@ Prompting used to require the OpenCV window (`t` key) and a dedicated `gnome-ter
 - The topic is the entry point for a future VLA module that decomposes complex instructions into FastSAM prompts without pausing segmentation.
 
 #### Step 14 — Windows Support
-Since Isaac Sim runs locally on a Windows machine at the lab and it will be the simulator needed to develop tests and model trainings, a Windows support for the code was required. See the [Windows initial setup guide](WINDOWS_SETUP.md) for more details about the implementation.
+Since Isaac Sim runs locally on a Windows machine at the lab and it will be the simulator needed to develop tests and model trainings, a Windows support for the code was required. See the [Windows initial setup guide](../../../WINDOWS_SETUP.md) for more details about the implementation.
 
 #### Step 15 — Headless figure capture
 
@@ -426,9 +426,9 @@ The goal of this stage is a **single Python script** that does the whole percept
 
 SuperDec is no longer used, so its code was deleted and the pipeline now runs **only SuperFlex**.
 
-- `superdec_utils.py` was **deleted**. The parts SuperFlex still needs (denoise, shell completion, canonical rotation, uniform resampling, normalisation, stage timer and the runner) were moved into [superflex_utils.py](../src/intel_realsense/intel_realsense/superflex_utils.py), which is now the single module for the decomposition.
+- `superdec_utils.py` was **deleted**. The parts SuperFlex still needs (denoise, shell completion, canonical rotation, uniform resampling, normalisation, stage timer and the runner) were moved into `superflex_utils.py` (ROS package, removed), which is now the single module for the decomposition.
 - The closed-form merge and the LM refinement (Steps 10–10c) only made sense for rigid SuperDec primitives, so they are **gone** together with their 24 tests (`test_superdec_merge.py`). Steps 8–10c stay in this logbook as history.
-- The rigid inside-outside function moved into [deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py) as `rigid_log_inside_outside`.
+- The rigid inside-outside function moved into `deformable_sq.py` (ROS package, removed) as `rigid_log_inside_outside`.
 - `make_runner(repo_root, checkpoint_dir, **kwargs)` no longer takes a `backend`; it always builds a `SuperFlexRunner` (default checkpoint `superflex/checkpoints/robust`).
 - Adapted scripts: `superdec_node` (no `backend`, `merge*`, `lm*` parameters), `sq_launch.py` (same arguments removed), `superdec_offline.py` (no `--backend`, `--merge*`, `--lm*`) and `eval_segmentation.py` (only `--superflex` and `--sq-every`; the `sd_*` columns are gone). Node and script names were kept so topics, RViz configs and docs still work.
 - Tests after the change: 78 passed, 3 skipped (ROS-dependent evaluator tests).
@@ -437,8 +437,8 @@ SuperDec is no longer used, so its code was deleted and the pipeline now runs **
 
 The `realsense2_camera` ROS driver is replaced by the official Python SDK, read directly inside the script.
 
-- **Install:** `pyrealsense2==2.59.2.11152` in the venv (added to [requirements.txt](../requirements.txt)). It is the same version as the apt `librealsense2`, so the udev rules match. It brings no other dependency and works next to `torch`, `open3d`, `cv2`, `ultralytics` and even `rclpy`.
-- **Wrapper:** [camera.py](../dsqvla/perception/camera.py) (`RealSenseCamera`) gives the same images the ROS pipeline used: BGR colour + depth in metres **aligned to the colour image**, after the SDK spatial / temporal / hole-filling filters and the 5×5 median blur. The intrinsics come straight from the SDK (`fx = fy ≈ 608.9`, `cx ≈ 323.6`, `cy ≈ 244.1` on our D435).
+- **Install:** `pyrealsense2==2.59.2.11152` in the venv (added to [requirements.txt](../../../requirements.txt)). It is the same version as the apt `librealsense2`, so the udev rules match. It brings no other dependency and works next to `torch`, `open3d`, `cv2`, `ultralytics` and even `rclpy`.
+- **Wrapper:** [camera.py](../../../dsqvla/decomposition/camera.py) (`RealSenseCamera`) gives the same images the ROS pipeline used: BGR colour + depth in metres **aligned to the colour image**, after the SDK spatial / temporal / hole-filling filters and the 5×5 median blur. The intrinsics come straight from the SDK (`fx = fy ≈ 608.9`, `cx ≈ 323.6`, `cy ≈ 244.1` on our D435).
 - **Record and replay:** a live session can be recorded and replayed later through the same filters, frame by frame (no frames dropped). librealsense 2.59 writes **ROS 2 bags, so the file must end in `.db3`**; ~11 MB per second at 640×480.
 - **Measured:** D435 (SN `926522072420`, USB 3.2) at ~28 FPS, 99 % valid depth.
 - Only one process can stream the camera: stop `realsense2_camera` before running the script.
@@ -518,7 +518,7 @@ bash dsqvla/inference.sh --set superquadrics.max_instances=4 segmentation.conf=0
 
 | Flag | Effect |
 |---|---|
-| `--config PATH` | Use another YAML file (default [config.yaml](../dsqvla/inference_utils/config.yaml)) |
+| `--config PATH` | Use another YAML file (default [config.yaml](../../../dsqvla/inference_utils/config.yaml)) |
 | `--bag PATH` | Replay a recording (`.db3` or `.bag`) instead of the live camera |
 | `--record [PATH]` | Record the live session to a `.db3`; without a path it goes to `camera.db3` in the run folder |
 | `--serial SN` | Use this camera (default: the first one found) |
@@ -576,18 +576,36 @@ bash dsqvla/inference.sh --set superquadrics.max_instances=4 segmentation.conf=0
 
 **VLM integration.** `dsqvla/planner/dsqvla_planner.py` connects the untuned Qwen3-VL-4B-Instruct (served by `dsqvla/serve_vlm.sh`, pinned to revision `ebb281ec70b05090aa6165b016eac8ec08e71b17`; override with `REVISION=`) to the live loop. The VLM splits a task into one-object steps, draws a box for the current object (bridged to a FastSAM mask by `dsqvla/grounding.py`), and checks step completion from before/after images, by default every 2 s (`planner.check_every_s`).
 
-**Code-quality review (O1).** Baseline commit `bd97680` (40 tests). All 23 files were reviewed with the `clean-code-practices` skill ([DSQVLA_REVIEW.md](../../../code_review/DSQVLA_REVIEW.md)); fixes landed in 17 commits up to `f02ea53`. Behaviour changes:
+**Code-quality review (O1).** Baseline commit `bd97680` (40 tests). All 23 files were reviewed with the `clean-code-practices` skill (`code_review/DSQVLA_REVIEW.md`, not in git); fixes landed in 17 commits up to `f02ea53`. Behaviour changes:
 - M1: a late step-check verdict is bound to the step that asked for it and can no longer complete the next step.
 - Unknown `planner:` keys and unknown `--set` keys stop the program at startup; the planner is built once.
 - A manual box/text prompt during a VLM task clears the VLM box.
 - The unused `coordinator:` config section is removed; fixed-box runs write `task_id: manual` (was `d0`).
 - Two runs started in the same second get separate run folders.
 
-Result: 59 tests pass, `flake8 --max-line-length 120 --max-complexity 10 dsqvla` is clean (was 16 findings), golden replay and stub-VLM replay unchanged. Independent review: ACCEPT-WITH-LIMITS ([REVIEW_R1.md](../../../code_review/evidence/O1/REVIEW_R1.md)); thesis numbers in `docs/thesis_evidence/THESIS_RESULTS.html#quality`.
+Result: 59 tests pass, `flake8 --max-line-length 120 --max-complexity 10 dsqvla` is clean (was 16 findings), golden replay and stub-VLM replay unchanged. Independent review: ACCEPT-WITH-LIMITS ([R1 review](../../../docs/thesis_evidence/reviews/O1_dsqvla_quality_REVIEW.md)); thesis numbers in `docs/thesis_evidence/THESIS_RESULTS.html#quality`.
 
 **Still open:** `scripts/superdec_offline.py` and `scripts/eval_segmentation.py` still import `intel_realsense` (to be pointed at `dsqvla.perception`). The three small Should items from the review (plan W1.4a) were fixed in `d0a8d08`, `3028409`, `fa992f6`; all 62 tests pass. A coordinator recheck passed the 3 focused tests with no findings and flake8 clean; this was not a second independent R1 review.
 
+*Update 2026-12-08:* `superdec_offline.py` was deleted (the inference viewer shows the primitives), and `eval_segmentation.py` was moved to `dsqvla` in Step 25.
+
+#### Step 25 — SuperFlex moved into `dsqvla` (2026-12-07 → 2026-12-08)
+
+**Goal.** Remove the third-party `superflex/` folder. Only the code `dsqvla` uses was copied, cleaned up, into `dsqvla/decomposition/superflex/` (MIT licence kept; PVCNN licence in `pvcnn/LICENSE`).
+
+**What changed.**
+- `perception/` was renamed `decomposition/` (`1e2bdbb`).
+- Network, point encoder and PVCNN ops copied with the same layer names, so the checkpoints load unchanged (`75929ef`). Every change from the original is listed in the module docstrings.
+- Checkpoints `robust`, `unsup_robust`, `base` now live in `models/superflex/` (not in git); `scripts/download_superflex_checkpoints.sh` fetches them. The `superflex` checkpoint was dropped.
+- `make_runner(checkpoint_dir='')` and `SuperFlexRunner(checkpoint_dir, ...)` lost their `repo_root` / `superflex_root` arguments; no more `sys.path` changes.
+- `scripts/eval_segmentation.py` runs without ROS. FastSAM uses the live functions; the geometric and U²-Net front-ends were restored into `scripts/retired_frontends/` so the benchmark still reports all 5 methods.
+- `superflex/` removed (`fe0c6ac`). Its 16 files that were never in git (the root `.gitignore` rules `models/` and `src/` matched them) are archived in `code_review/evidence/O3/W3.6/`.
+
+**Checks.** Same network outputs as the original (≤ 1.1e-5 with deterministic GPU settings); replay of `20261130_153437` unchanged with deterministic settings (6.7e-6); same speed (live 6.4 vs 6.2 FPS); benchmark metrics identical to 2026-11-03; 88 tests pass. Independent review R3: ACCEPT-WITH-LIMITS. Thesis numbers: `docs/thesis_evidence/THESIS_RESULTS.html#superflex`.
+
 ## 3. Current architecture
+
+> **Note (2026-12-08):** this section describes the ROS pipeline, which was removed in `0e14f06` and is kept here as the design record. The current system is the ROS-free `dsqvla` (Steps 21–25): camera → table fit → FastSAM (prompt-gated) → SuperFlex from `dsqvla/decomposition/superflex/`, with checkpoints in `models/superflex/`. Its saved `superquadrics.npz` records use the field layout described at the end of this section.
 
 ### Data flow
 
@@ -656,7 +674,7 @@ This is the ROS pipeline. The ROS-free equivalent, with prompt-gated segmentatio
 
 Plus the preprocessing parameters of Step 8 (`denoise`, `complete`, `canonical`, `uniform`), `resolution`, `rate`, `min_points`, `max_instances`, `device`, `verbose`. The `backend`, `merge*` and `lm*` parameters were removed in Step 19.
 
-**`~/superquadrics` layout** (`point_step` 84, little-endian, `height` 1, `width` = number of primitives; read it by field name): `x y z` centre (m), `qx qy qz qw` orientation, `sx sy sz` half-axes (m), `eps_prof eps_sect`, `taper_x taper_y`, `bend_k_z bend_k_x bend_k_y` curvature (1/m), `bend_a_z bend_a_x bend_a_y` angle (rad), all `FLOAT32`, then `instance` (`INT32`, the label of `~/foreground/points`). Deformation fields are 0 for a rigid checkpoint. A point $p$ of the canonical surface maps to $R\,B_z(B_x(B_y(T(p)))) + t$, see [deformable_sq.py](../src/intel_realsense/intel_realsense/deformable_sq.py).
+**`~/superquadrics` layout** (`point_step` 84, little-endian, `height` 1, `width` = number of primitives; read it by field name): `x y z` centre (m), `qx qy qz qw` orientation, `sx sy sz` half-axes (m), `eps_prof eps_sect`, `taper_x taper_y`, `bend_k_z bend_k_x bend_k_y` curvature (1/m), `bend_a_z bend_a_x bend_a_y` angle (rad), all `FLOAT32`, then `instance` (`INT32`, the label of `~/foreground/points`). Deformation fields are 0 for a rigid checkpoint. A point $p$ of the canonical surface maps to $R\,B_z(B_x(B_y(T(p)))) + t$, see `deformable_sq.py` (ROS package, removed).
 
 ---
 
@@ -742,6 +760,9 @@ Even FastSAM-x yields only 62% of objects with F ≥ 0.75 and 0.84 completeness.
 | SuperDec removed, SuperFlex-only pipeline (Step 19) | ✅ (2026-11-24) |
 | Camera through `pyrealsense2`, record/replay `.db3` (Step 20) | ✅ (2026-11-24) |
 | ROS-free inference script `dsqvla` (Steps 21, 23) | ✅ (2026-11-25) |
+| VLM planner in the inference loop (Step 24) | ✅ (2026-12-02) |
+| Code-quality review of `dsqvla`, O1 (Step 24) | ✅ (2026-12-07) |
+| SuperFlex moved into `dsqvla`, `superflex/` removed, O3 (Step 25) | ✅ (2026-12-08) |
 | Prompt-gated segmentation + planner `set_prompt` (Step 22) | ✅ (2026-11-25) |
 | Model warm-up at start-up | ⬜ pending |
 | Segmenter that only computes the prompted objects (no FastSAM "segment everything") | ⬜ pending |

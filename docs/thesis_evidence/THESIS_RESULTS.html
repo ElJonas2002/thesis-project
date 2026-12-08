@@ -58,7 +58,7 @@
 <body>
 
 <h1>Thesis results</h1>
-<p class="muted">Last updated: 2026-12-02. Only results that an independent reviewer checked are on this page. For how the work is done, see <a href="METHODOLOGY_PROGRESS.html">METHODOLOGY_PROGRESS.html</a>.</p>
+<p class="muted">Last updated: 2026-12-08. This page holds only results that an independent reviewer checked. For how the work is done, see <a href="METHODOLOGY_PROGRESS.html">METHODOLOGY_PROGRESS.html</a>.</p>
 
 <div class="panel">
   <p><span class="tag result">Thesis result</span> an independent reviewer checked it, it can be repeated from saved files, and its limits are written down.</p>
@@ -69,7 +69,7 @@
 <nav aria-label="Contents">
   <a href="#overview">Overview</a> <a href="#recordings">1. Recordings</a> <a href="#shapes">2. 3D shapes</a>
   <a href="#split">3. Split and labels</a> <a href="#grounding">4. Finding objects</a>
-  <a href="#binding">5. Box to 3D shape</a> <a href="#robot">6. Robot tests</a> <a href="#quality">7. Software quality</a> <a href="#howto">How to run it</a>
+  <a href="#binding">5. Box to 3D shape</a> <a href="#robot">6. Robot tests</a> <a href="#quality">7. Software quality</a> <a href="#superflex">8. SuperFlex in dsqvla</a> <a href="#howto">How to run it</a>
 </nav>
 
 <h2 id="overview">Overview</h2>
@@ -82,6 +82,7 @@
 <tr><td>5. Box to 3D shape</td><td><span class="tag result">Thesis result</span></td><td>A box selects the right object's 3D shape, with 0 mix-ups across frames in 33 frames.</td></tr>
 <tr><td>6. Robot tests</td><td><span class="tag none">None yet</span></td><td>Nothing has run on the Franka Panda yet.</td></tr>
 <tr><td>7. Software quality</td><td><span class="tag result">Thesis result</span></td><td>Code review of <code>dsqvla</code>: 1 serious bug fixed, 59/59 tests pass, lint clean, output unchanged on replay.</td></tr>
+<tr><td>8. SuperFlex in <code>dsqvla</code></td><td><span class="tag result">Thesis result</span></td><td>SuperFlex code moved into <code>dsqvla</code> and cleaned up: same outputs (≤ 1.1e-5), same speed, 88 tests pass.</td></tr>
 </table></div>
 
 <h2 id="recordings">1. Hand-guided recordings</h2>
@@ -124,7 +125,7 @@
 <tr><td>Lift windows (at least 3 s)</td><td>24</td><td>13</td></tr>
 <tr><td>Shared scenarios, recordings or identical images</td><td colspan="2">0</td></tr>
 </table></div>
-<p>The owner labelled the development set blind (no model answers shown): <b>150 usable cases</b> (131 frames, 19 lift windows) over <b>385 images</b>; 17 cases were excluded by the reviewer as unclear. The labels are good for object finding only, not for grasp success or "task done".</p>
+<p>The owner labelled the development set blind (no model answers shown): <b>150 usable cases</b> (131 frames, 19 lift windows) over <b>385 images</b>. The reviewer excluded 17 unclear cases. The labels are for object finding only, not for grasp success or "task done".</p>
 <p class="muted">Evidence: <a href="reviews/PP_split_REVIEW.md">PP_SPLIT/REVIEW.md</a>, <a href="reviews/PP4_labels_REVIEW.md">PP4_LABELS/review/REVIEW.md</a>.</p>
 
 <h2 id="grounding">4. Finding objects in the image (grounding)</h2>
@@ -159,7 +160,7 @@
   <figure><img src="assets/grounding_mug.jpg" alt="Tabletop with a mug. A green box marks the correct mug area. A dashed orange AI box almost overlaps it."><figcaption>"Find the mug": IoU 0.856, <span class="pass">pass</span>.</figcaption></figure>
   <figure><img src="assets/grounding_ambiguous.jpg" alt="Same table with two cubes. A dashed red box marks the yellow cube the AI chose."><figcaption>"Find the cube" with two cubes: the model picked one instead of reporting two, <span class="fail">fail</span>.</figcaption></figure>
 </div>
-<p>An object that was not in the image was correctly reported as "not there" (<span class="pass">pass</span>). The "two cubes" failure is a known weakness of the untuned model; the model is not tuned (owner's decision).</p>
+<p>An object that was not in the image was correctly reported as "not there" (<span class="pass">pass</span>). The "two cubes" failure is a known weakness of the untuned model. The model stays untuned (owner's decision).</p>
 <p class="muted">Evidence: <a href="reviews/PP4_live_check_REVIEW.md">live check review</a>.</p>
 
 <h2 id="binding">5. Connecting a box to the 3D shape</h2>
@@ -176,7 +177,7 @@
 <p class="muted">Evidence: <a href="reviews/D0_box_to_shape_REVIEW.md">D0 review</a>.</p>
 
 <h2 id="robot">6. Robot tests (Franka Panda)</h2>
-<p><span class="tag none">None yet</span> Nothing has been tested on the real robot yet. The VLM is now built into the live inference script (see the methodology page, section 8), which is the next step towards robot tests.</p>
+<p><span class="tag none">None yet</span> Nothing has run on the real robot yet. The VLM is now part of the live inference script (methodology page, section 8). That is the next step towards robot tests.</p>
 
 <h2 id="quality">7. Software quality of <code>dsqvla</code> (2026-12-07)</h2>
 <p><span class="tag result">Thesis result</span> Review of all 23 files, fixes and regression checks. Code before: commit <code>bd97680</code>; code after: <code>631db67</code> (evidence commit <code>f02ea53</code>). Checked by an independent reviewer: accepted with limits.</p>
@@ -200,13 +201,41 @@
   <li>Noise was estimated from two runs; the 2 × allowance is a judgement, not a statistical bound.</li>
   <li>The task-flow replay uses recorded replies through a stub server: it says nothing about the real VLM's answers. The M1 fix is covered only by its own unit test.</li>
   <li>Intended behaviour changes: unknown settings now stop the program at startup; a manual prompt clears the VLM box; fixed-box runs save <code>task_id: manual</code> instead of <code>d0</code>; the VLM version is pinned.</li>
-  <li>No live camera or live VLM run, and no robot run, was part of this check. The reviewer's three small follow-ups were fixed afterwards (commits <code>d0a8d08</code>, <code>3028409</code>, <code>fa992f6</code>); the full suite has 62 passing tests. A coordinator recheck of those three fixes passed all 3 focused tests with no findings, and flake8 is clean. This was not a second independent R1 review. The perception and task-flow replay numbers above are for <code>631db67</code>.</li>
+  <li>No live camera, live VLM or robot run was part of this check. The replay numbers above are for <code>631db67</code>.</li>
+  <li>The reviewer's three small follow-ups were fixed afterwards (<code>d0a8d08</code>, <code>3028409</code>, <code>fa992f6</code>; 62 tests pass, lint clean). The coordinator checked them; the reviewer did not re-review them.</li>
 </ul>
-<p class="muted">Evidence: <a href="../../code_review/DSQVLA_REVIEW.md">review of all files</a>, <a href="../../code_review/evidence/O1/README.md">commands and logs</a>, <a href="../../code_review/evidence/O1/REVIEW_R1.md">independent review</a>.</p>
+<p class="muted">Evidence: <a href="reviews/O1_dsqvla_quality_REVIEW.md">independent review</a>. The file-by-file review and the logs are in <code>code_review/</code>, which is not in git.</p>
+
+<h2 id="superflex">8. SuperFlex moved into <code>dsqvla</code> (2026-12-08)</h2>
+<p><span class="tag result">Thesis result</span> The SuperFlex network (MIT licence) was copied from its separate folder into <code>dsqvla/decomposition/superflex/</code>, cleaned up, and the old folder was removed (commits <code>1e2bdbb</code> to <code>fe0c6ac</code>). Checked by an independent reviewer: accepted with limits.</p>
+<div class="kpis">
+  <div class="kpi"><b>≤ 1.1e-5</b><span>largest change in shape parameters</span></div>
+  <div class="kpi"><b>33 / 33</b><span>replay frames with the same objects and shapes</span></div>
+  <div class="kpi"><b>6.4 / 6.2</b><span>live FPS, new / old</span></div>
+  <div class="kpi"><b>88</b><span>tests pass (62 before)</span></div>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Network outputs vs. the original code (3 checkpoints, deterministic GPU settings)</td><td>Shape parameters ≤ 1.1e-5, point assignment ≤ 3.8e-5. The original code differs from itself by up to 1.6e-5 and 5.9e-5.</td></tr>
+<tr><td>Replay of one recording (33 frames, fixed box), rule from section 7</td><td>Same objects, shapes and selection on 33/33. One field, <code>bend_k_x</code>, is 4.1e-4 off against a limit of 3.6e-4: <span class="fail">fail</span> (GPU noise, see below).</td></tr>
+<tr><td>Same replay with deterministic GPU settings (rule set before the run)</td><td>Largest difference 6.7e-6; the original code differs from itself by 4.8e-6: <span class="pass">pass</span>.</td></tr>
+<tr><td>Speed (median)</td><td>Replay 10.9 FPS (old 10.8 and 11.7). Live, "coffee cup", 300 frames: 6.4 FPS (old 6.2).</td></tr>
+<tr><td>Segmentation benchmark vs. the 2026-11-03 results (8 frames)</td><td>Segmentation, point-cloud and plane metrics identical for 4 methods. SuperFlex metrics within 0.5 % where the random state matches.</td></tr>
+<tr><td>Tests and lint</td><td>88 pass on GPU; 84 pass and 4 skipped on CPU only. Lint clean. A fresh clone without the old folder also passes.</td></tr>
+</table></div>
+<p><b>Why the first replay fails:</b> the failing difference is 3.7e-5 of the value. It shows up on 16 of 32 frames, a random pattern, and section 7 measured 6.3e-4 noise for the same field. With the GPU noise removed, the new code matches the old one.</p>
+<ul class="limits">
+  <li>Not bit-identical on the GPU: frozen weights change PyTorch's attention kernel (about 3e-6 per layer), and voxelization adds values in a varying order.</li>
+  <li>One recorded scene and one live scene with one prompt. "Same output" shows the move changed nothing; it does not show the output is correct.</li>
+  <li><code>fastsam-s</code> was not re-run (weights missing). The source of the <code>base</code> checkpoint is assumed from its config.</li>
+  <li>The reviewer's five follow-ups were checked by the coordinator, not re-reviewed.</li>
+</ul>
+<p class="muted">Evidence: <a href="reviews/O3_superflex_EVIDENCE.md">summary of the checks</a>, <a href="reviews/O3_superflex_vendoring_REVIEW.md">independent review</a>.</p>
 
 <h2 id="howto">How to run it (VLM in the live inference script)</h2>
-<p class="muted">How to use the software, not a result. Commands run from the repository root.</p>
+<p class="muted">How to use the software, not a result. Run commands from the repository root.</p>
 <ol>
+  <li><b>Once: get the SuperFlex checkpoints</b> into <code>models/superflex/</code>: <code>bash scripts/download_superflex_checkpoints.sh</code>. The first run also builds the GPU code for SuperFlex (about 15 s).</li>
   <li><b>Start the VLM server</b> (Qwen3-VL-4B, about 9.9 GB of GPU memory): <code>dsqvla/serve_vlm.sh</code>. Wait until it says it is ready.</li>
   <li><b>Run inference with a task</b>, on the live camera: <code>dsqvla/inference.sh --task "put the purple cube above the cyan one"</code>. To replay a recording instead, add <code>--bag &lt;file.db3&gt;</code>.</li>
   <li><b>Commands while it runs</b> (type in the terminal; <code>n</code>, <code>f</code>, <code>r</code>, <code>c</code>, <code>s</code> and <code>q</code> also work as keys in the window):
@@ -221,7 +250,7 @@
     </ul></li>
   <li><b>Automatic step checks:</b> by default the VLM is asked every 2 s whether the step is done (<code>planner.check_every_s: 2</code> in <code>config.yaml</code>). Use <code>--set planner.check_every_s=5</code> for another interval, or <code>=0</code> to check only when you type <code>n</code>. A misspelled <code>--set</code> key now stops the program at startup instead of being silently ignored.</li>
   <li><b>What you see:</b> the VLM splits the task into one-object steps and draws a box for the current object. FastSAM then shows only the selected object's mask, and SuperFlex fits its 3D shape. If the VLM finds nothing, or more than one match, the window says so and nothing is selected.</li>
-  <li><b>Tests</b> (no GPU needed): <code>env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=$PWD .venv/bin/python -m pytest -q dsqvla/tests</code></li>
+  <li><b>Tests:</b> <code>env -u PYTHONPATH PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 PYTHONPATH=$PWD .venv/bin/python -m pytest -q dsqvla/tests scripts/tests</code>. Without a GPU, the 4 SuperFlex parity tests are skipped.</li>
 </ol>
 
 </body>

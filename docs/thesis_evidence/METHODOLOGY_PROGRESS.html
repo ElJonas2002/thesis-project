@@ -58,7 +58,7 @@
 <body>
 
 <h1>Methodology progress: how the work is done</h1>
-<p class="muted">Last updated 2026-12-02. Use this page to write the methodology chapter. For reviewed numbers, see <a href="THESIS_RESULTS.html">THESIS_RESULTS.html</a>.</p>
+<p class="muted">Last updated 2026-12-08. Use this page to write the methodology chapter. For reviewed numbers, see <a href="THESIS_RESULTS.html">THESIS_RESULTS.html</a>.</p>
 <div class="panel">
   <span class="tag done">Done</span> finished and checked by an independent reviewer.
   <span class="tag prog">In progress</span> built and working, not yet reviewed or not yet on the robot.
@@ -68,12 +68,12 @@
   <a href="#scope">1. Question and scope</a> <a href="#overview">2. System overview</a> <a href="#recordings">3. Recordings</a>
   <a href="#shapes">4. 3D shapes</a> <a href="#split">5. Split</a> <a href="#labels">6. Labels</a>
   <a href="#vlm">7. VLM and settings</a> <a href="#live">8. VLM in the live loop</a>
-  <a href="#grounding">9. Grounding test</a> <a href="#quality">10. Code quality</a> <a href="#next">11. Next steps</a> <a href="#limits">12. Limits</a>
+  <a href="#grounding">9. Grounding test</a> <a href="#quality">10. Code quality</a> <a href="#superflex">11. SuperFlex in dsqvla</a> <a href="#next">12. Next steps</a> <a href="#limits">13. Limits</a>
 </nav>
 
 <h2 id="scope">1. Research question and scope</h2>
 <blockquote>"To what extent does conditioning a single-view VLA policy on deformable superquadric parameters increase the success rate in grasping tasks, compared with the base model and with a representation based only on rigid superquadrics?"</blockquote>
-<p>The superquadric data goes into the <b>action expert</b>, the part that moves the robot; it is trained in a separate part of the project. This page covers the layer above it: a VLM that splits a task into steps, finds the object for each step, and judges whether a step is done. The VLM is used as is, without tuning (owner's decision).</p>
+<p>The superquadric data goes into the <b>action expert</b>, the part that moves the robot. It is trained in a separate part of the project. This page covers the layer above it: a VLM that splits a task into steps, finds the object for each step, and judges whether a step is done. The VLM is used as is, without tuning (owner's decision).</p>
 
 <h2 id="overview">2. System overview</h2>
 <svg viewBox="0 0 900 150" width="100%" role="img" aria-label="Data flow: camera to VLM to box to FastSAM to SuperFlex to action expert">
@@ -132,7 +132,7 @@
   <li><b>Check the step.</b> The VLM compares the image at the start of the step with the current image and ends with "Answer: True / False / Unknown". Only "True" moves to the next step. The check runs on request (<code>n</code>) or every N seconds (<code>planner.check_every_s</code>).</li>
   <li><b>Operator control.</b> <code>f</code> forces the next step, <code>r</code> asks for the box again, <code>v &lt;task&gt;</code> starts a new task, <code>c</code> stops.</li>
 </ol>
-<p>A box may arrive up to 10 s after its frame (the VLM needs about 1–4 s). Every saved shape is still checked against its own frame.</p>
+<p>A box may arrive up to 10 s after its frame; the VLM needs about 1–4 s. Every saved shape is still checked against its own frame.</p>
 <div class="panel">
 <p><b>Working check (not reviewed, not a thesis result).</b> Replay of recording <code>20261130_153437</code>, task "put the purple cube above the cyan one", automatic check every 5 s:</p>
 <ul>
@@ -160,16 +160,33 @@
     </ul></li>
   <li><b>Independent review.</b> A separate reviewer re-ran tests, lint and the perception replay, ran the new tests on the old code, and checked that only <code>dsqvla/</code> and the review folder changed. Verdict: accepted with limits (see <a href="THESIS_RESULTS.html#quality">results, section 7</a>).</li>
 </ol>
-<p class="muted">No GPU training and no model tuning; about 8 GPU minutes for the replays. Full method and commands: <a href="../../code_review/evidence/O1/README.md">evidence README</a>.</p>
+<p class="muted">No GPU training and no model tuning; about 8 GPU minutes for the replays. Independent review: <a href="reviews/O1_dsqvla_quality_REVIEW.md">O1 review</a>. Commands and logs are in <code>code_review/</code>, which is not in git.</p>
 
-<h2 id="next">11. Next steps</h2>
+<h2 id="superflex">11. Moving SuperFlex into <code>dsqvla</code> <span class="tag done">Done</span></h2>
+<p>Goal: remove the separate third-party SuperFlex folder (MIT licence) by moving only the code <code>dsqvla</code> uses into <code>dsqvla/decomposition/superflex/</code>, cleaned up, without changing the results.</p>
+<ol>
+  <li><b>Reference first.</b> Before any change, the original code produced reference outputs for the 3 kept checkpoints (<code>robust</code>, <code>unsup_robust</code>, <code>base</code>) and saved them as a test file. GPU settings were made deterministic (cuDNN deterministic, TF32 off): with the defaults, the original code alone varied by up to 3.4e-3 between identical calls.</li>
+  <li><b>Move with the same names.</b> Layer and weight names stayed the same, so the checkpoints load unchanged and strictly. Every change from the original is listed in the code. The main ones: output heads run on the last layer only, unused options are refused, and the GPU code is built on first use.</li>
+  <li><b>Checks, with pass rules set before each run:</b>
+    <ul>
+      <li>Parity tests: outputs within about 3–6 × the original code's own noise (1e-4 on parameters, 2e-4 on point assignment).</li>
+      <li>Replay of the section 10 recording (33 frames, fixed box), first with the section 10 rule, then with deterministic GPU settings and a tolerance of 1e-4 + 1e-5 × |value|.</li>
+      <li>Speed on the replay and in a live run with the camera.</li>
+      <li>The segmentation benchmark re-run against its 2026-11-03 results.</li>
+    </ul></li>
+  <li><b>Independent review.</b> A separate reviewer re-ran the tests, ran the original and the new code side by side, and broke the new code on purpose to check that the tests notice. Verdict: accepted with limits. Its five follow-ups were then fixed.</li>
+  <li><b>Remove the old folder</b> in one commit that can be undone. Files that were never in git were archived first.</li>
+</ol>
+<p class="muted">Results: <a href="THESIS_RESULTS.html#superflex">results, section 8</a>. Evidence: <a href="reviews/O3_superflex_EVIDENCE.md">summary of the checks</a>.</p>
+
+<h2 id="next">12. Next steps</h2>
 <ul>
   <li><span class="tag todo">Not started</span> Physical tests on the Franka Panda with the VLM loop running: correct object, step completion, next instruction, until the task is done.</li>
   <li><span class="tag todo">Not started</span> Planner evaluation (task splitting and step checks), in a separate session.</li>
   <li><span class="tag todo">Not started</span> Held-out test, once, at the end.</li>
 </ul>
 
-<h2 id="limits">12. Limits</h2>
+<h2 id="limits">13. Limits</h2>
 <ul class="limits">
   <li>All recordings come from one session with the same camera, lighting and objects.</li>
   <li>The untuned model sometimes picks one object when two match.</li>
