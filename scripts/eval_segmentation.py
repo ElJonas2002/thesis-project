@@ -2,9 +2,10 @@
 Offline benchmark of the background-removal / instance-segmentation front-ends on GraspNet-1Billion.
 
 Front-ends (--models):
-    - fastsam-s, fastsam-x: the live dsqvla segmentation step (`fit_table` -> `segment_on_table`
-      with no prompt -> `paint_labels` -> `clean_labels`), with the settings of
-      dsqvla/inference_utils/config.yaml; only the weights differ.
+    - fastsam-s, fastsam-x: the live dsqvla segmentation functions (`fit_table` ->
+      `segment_on_table` -> `paint_labels` -> `clean_labels`) with the prompt stage skipped, so
+      every mask that stands on the table is kept; settings from
+      dsqvla/inference_utils/config.yaml, only the weights differ.
     - geometric, u2net-v2, u2netp-v1: front-ends of the retired ROS nodes irs_bgrem_v1_1 and
       u2net_bgrm, kept for the thesis comparison (code in scripts/retired_frontends/), with
       those nodes' defaults.
@@ -192,9 +193,11 @@ class U2NetSegmenter:
 
 class FastSAMSegmenter:
     """
-    The live dsqvla segmentation step (`SQDecompositionSystem.step`) with no prompt, so FastSAM
-    segments everything that stands on the table. Settings come from `config` (default: the
-    live config.yaml); only the weights are chosen here.
+    The functions of the live segmentation step (`SQDecompositionSystem.step`) with the prompt
+    stage skipped: every FastSAM mask that stands on the table is kept, as in the retired
+    `fastsam_bgrem` node. (Live, a prompt then picks among those masks, and without one the step
+    stays idle.) Settings come from `config` (default: the live config.yaml); only the weights
+    are chosen here.
     """
 
     def __init__(self, weights, device, config=None):

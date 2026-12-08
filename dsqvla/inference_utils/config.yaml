@@ -21,7 +21,7 @@ segmentation:
   max_mask_ratio: 0.3         # masks larger than this image fraction are table/background
   min_above_ratio: 0.5        # fraction of a mask's valid depth that must be above the table
   min_blob_area: 300          # px
-  table:                      # see perception/bgrem_utils.TableParams
+  table:                      # see decomposition/bgrem_utils.TableParams
     min_depth: 0.20
     max_depth: 1.20
     plane_threshold: 0.01

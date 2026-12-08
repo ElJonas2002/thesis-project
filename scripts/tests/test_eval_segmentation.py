@@ -89,8 +89,8 @@ def test_geometric_segmenter_finds_the_object_and_the_table(table_scene):
     assert plane['plane_angle_deg'] < 0.5 and plane['plane_offset_mm'] < 1.0
 
 
-def test_fastsam_segmenter_runs_the_live_step_with_the_live_settings(table_scene, monkeypatch,
-                                                                     tmp_path):
+def test_fastsam_segmenter_runs_the_live_functions_with_the_live_settings(
+        table_scene, monkeypatch, tmp_path):
     config = load_config()
     seg = config.segmentation
     calls = []
