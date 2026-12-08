@@ -122,8 +122,7 @@ class SQDecompositionSystem:
         if not sq.enabled:
             self.log('Superquadrics disabled.')
             return
-        self.runner = make_runner(repo_root=repo_path('.'),
-                                  checkpoint_dir=repo_path(sq.checkpoint_dir),
+        self.runner = make_runner(checkpoint_dir=repo_path(sq.checkpoint_dir),
                                   device=sq.device or None, denoise=sq.denoise,
                                   complete=sq.complete, canonical=sq.canonical,
                                   uniform=sq.uniform)

@@ -34,7 +34,7 @@ segmentation:
 
 superquadrics:
   enabled: true
-  checkpoint_dir: ''          # empty: superflex/checkpoints/robust
+  checkpoint_dir: ''          # empty: models/superflex/robust
   device: ''
   denoise: true
   complete: true

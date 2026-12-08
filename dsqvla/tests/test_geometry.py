@@ -58,7 +58,7 @@ class FakeNetwork:
 def test_runner_returns_primitives_in_the_camera_frame_with_metric_units():
     cloud = RNG.normal([0.1, 0.2, 0.8], 0.02, (4096, 3))
     normal = np.array([0.1, -0.9, -0.3]) / np.linalg.norm([0.1, -0.9, -0.3])
-    runner = SuperFlexRunner(None, None, device='cpu', denoise=False, complete=False,
+    runner = SuperFlexRunner(None, device='cpu', denoise=False, complete=False,
                              canonical=True, uniform=False, model=FakeNetwork())
     result, = runner([cloud], (normal, 0.5))
     canonical = cloud @ canonical_rotation(normal).T

@@ -262,8 +262,7 @@ def test_superflex_runner_receives_original_preprocessing_args(pipeline, monkeyp
     monkeypatch.setattr(inference, 'make_runner',
                         lambda **kw: arguments.append(kw) or SimpleNamespace(device='cpu'))
     pipeline.system.init_superquadrics()
-    assert arguments == [dict(repo_root=inference.repo_path('.'),
-                              checkpoint_dir=inference.repo_path('checkpoints/explicit'),
+    assert arguments == [dict(checkpoint_dir=inference.repo_path('checkpoints/explicit'),
                               device='cpu', denoise=settings[0], complete=settings[1],
                               canonical=settings[2], uniform=settings[3])]
 

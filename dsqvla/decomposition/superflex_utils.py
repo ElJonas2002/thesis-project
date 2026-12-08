@@ -1,13 +1,12 @@
 """
 SuperFlex front-end: preprocessing, inference and quality metrics.
 
-SuperFlex (Tavernini et al., ECCV 2026; third-party checkout in `superflex/`) predicts
-superquadrics with tapering and bending per primitive (see `deformable_sq`).
+SuperFlex (Tavernini et al., ECCV 2026; network vendored in `dsqvla.decomposition.superflex`)
+predicts superquadrics with tapering and bending per primitive (see `deformable_sq`).
 """
-import os
-import sys
 import time
 import warnings
+from pathlib import Path
 
 import cv2 as cv
 import numpy as np
@@ -15,23 +14,15 @@ from scipy.spatial import cKDTree
 import torch
 
 from dsqvla.decomposition import deformable_sq as dsq
+from dsqvla.decomposition.superflex import load_superflex
 
 # Number of points to sample for the network.
 # More or less points will be randomly sampled from the input point cloud.
 N_POINTS = 4096
 
-# Checkpoint used when none is given, relative to the `superflex/` checkout.
-DEFAULT_CHECKPOINT = os.path.join('checkpoints', 'robust')
-
-
-def add_superflex_to_path(root):
-    """
-    The repo folder `superflex/` shadows the package of the same name, so its parent wins.
-    """
-    root = os.path.abspath(root)
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    return root
+# Checkpoint folder (`config.yaml` + `ckpt.pt`) used when none is given. `models/` is not in git;
+# see requirements.txt for where the checkpoints come from.
+DEFAULT_CHECKPOINT = Path(__file__).resolve().parents[2] / 'models' / 'superflex' / 'robust'
 
 
 def canonical_rotation(normal):
@@ -289,24 +280,6 @@ def evaluate_quality(primitives, reference, *, normalization_scale=None, samples
     return result
 
 
-def load_superflex(checkpoint_dir, device):
-    """Load a SuperFlex checkpoint folder (`config.yaml` + `ckpt.pt`) in eval mode."""
-    from omegaconf import OmegaConf
-    from superflex.superflex import SuperFlex
-
-    config = OmegaConf.load(os.path.join(checkpoint_dir, 'config.yaml'))
-    # The rigid `base` checkpoint keeps its model section under SuperDec's key.
-    model_config = config.get('superflex') or config.get('superdec')
-    if model_config is None:
-        raise KeyError(f'no superflex or superdec section in {checkpoint_dir}/config.yaml')
-    checkpoint = torch.load(os.path.join(checkpoint_dir, 'ckpt.pt'), map_location=device,
-                            weights_only=False)
-    model = SuperFlex(model_config).to(device)
-    # SuperFlex's load_state_dict is strict except for missing deformation heads.
-    model.load_state_dict(checkpoint['model_state_dict'])
-    return model.eval()
-
-
 class StageClock:
     """Wall time per pipeline stage; with `sync`, queued CUDA work is waited for at every lap."""
 
@@ -343,13 +316,11 @@ class SuperFlexRunner:
     A call runs `prepare_batch`, the network and `postprocess`, and leaves the wall time of
     each stage in `last_timings` (seconds). Only with `profile` are the stages synchronised
     with CUDA, so that GPU time is charged to the right stage; the live loop leaves it off to avoid
-    the stalls. `model` replaces the network, for tests.
+    the stalls. `model` replaces the network loaded from `checkpoint_dir`, for tests.
     """
 
-    def __init__(self, superflex_root, checkpoint_dir, device=None, denoise=True,
-                 complete=True, canonical=True, uniform=True, seed=0, profile=False, model=None):
-        if superflex_root is not None:
-            add_superflex_to_path(superflex_root)
+    def __init__(self, checkpoint_dir, device=None, denoise=True, complete=True, canonical=True,
+                 uniform=True, seed=0, profile=False, model=None):
         self.device = device or ('cuda' if torch.cuda.is_available() else 'cpu')
         self.model = load_superflex(checkpoint_dir, self.device) if model is None else model
         self.denoise = denoise
@@ -431,13 +402,9 @@ class SuperFlexRunner:
         return evaluate_quality(primitives, reference, **kwargs)
 
 
-def make_runner(repo_root='.', checkpoint_dir='', **kwargs):
+def make_runner(checkpoint_dir='', **kwargs):
     """
-    Build a `SuperFlexRunner` on the `<repo_root>/superflex/` checkout.
-
-    An empty `checkpoint_dir` picks DEFAULT_CHECKPOINT there. Other keyword arguments go to
-    the runner.
+    Build a `SuperFlexRunner`; an empty `checkpoint_dir` picks DEFAULT_CHECKPOINT. Other keyword
+    arguments go to the runner.
     """
-    root = os.path.abspath(os.path.join(repo_root, 'superflex'))
-    checkpoint_dir = checkpoint_dir or os.path.join(root, DEFAULT_CHECKPOINT)
-    return SuperFlexRunner(root, checkpoint_dir, **kwargs)
+    return SuperFlexRunner(checkpoint_dir or DEFAULT_CHECKPOINT, **kwargs)

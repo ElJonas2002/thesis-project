@@ -14,11 +14,10 @@ import pytest
 import torch
 
 from dsqvla.decomposition.superflex import load_superflex
-from dsqvla.decomposition.superflex_utils import SuperFlexRunner
+from dsqvla.decomposition.superflex_utils import DEFAULT_CHECKPOINT, make_runner
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN = Path(__file__).resolve().parent / 'fixtures' / 'superflex_golden.npz'
-CHECKPOINT_ROOT = REPO_ROOT / 'superflex' / 'checkpoints'
+CHECKPOINT_ROOT = DEFAULT_CHECKPOINT.parent
 CHECKPOINTS = ('robust', 'unsup_robust', 'base')
 PARAMETER_TOLERANCE = dict(atol=1e-4, rtol=1e-5)
 ASSIGNMENT_TOLERANCE = dict(atol=2e-4, rtol=0)
@@ -67,8 +66,7 @@ def test_network_outputs_match_upstream(golden, checkpoint):
 
 
 def test_runner_results_match_upstream(golden):
-    model = load_superflex(CHECKPOINT_ROOT / 'robust', 'cuda')
-    runner = SuperFlexRunner(None, None, device='cuda', seed=0, model=model)
+    runner = make_runner(device='cuda', seed=0)  # the default checkpoint, robust
     clouds = [golden['runner/cloud0'], golden['runner/cloud1']]
     plane = (golden['runner/plane_normal'], float(golden['runner/plane_offset']))
 
