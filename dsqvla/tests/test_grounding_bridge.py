@@ -5,7 +5,7 @@ import pytest
 
 from dsqvla.grounding import BoxResponse, FixedBoxSource, GroundingBridge
 from dsqvla.inference import check_bboxes
-from dsqvla.perception.scene_records import ObservationRef, Validity
+from dsqvla.decomposition.scene_records import ObservationRef, Validity
 
 
 class DelayedBoxSource:

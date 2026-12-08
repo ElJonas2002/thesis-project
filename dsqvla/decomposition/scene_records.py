@@ -7,7 +7,7 @@ from typing import ClassVar, Iterable
 
 import numpy as np
 
-from dsqvla.perception.sq_records import SUPERQUADRIC_DTYPE, SUPERQUADRIC_FIELDS
+from dsqvla.decomposition.sq_records import SUPERQUADRIC_DTYPE, SUPERQUADRIC_FIELDS
 
 SCHEMA_VERSION = 1
 FRAME = 'camera_color_optical'

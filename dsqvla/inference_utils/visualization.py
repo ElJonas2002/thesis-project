@@ -2,8 +2,8 @@
 import cv2 as cv
 import numpy as np
 
-from dsqvla.perception.fastsam_utils import label_rgb, overlay_masks
-from dsqvla.perception.sq_records import world_mesh
+from dsqvla.decomposition.fastsam_utils import label_rgb, overlay_masks
+from dsqvla.decomposition.sq_records import world_mesh
 
 # Smallest dragged box side (px); shorter drags are treated as clicks.
 MIN_BOX_SIDE = 5

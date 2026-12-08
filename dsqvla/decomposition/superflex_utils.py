@@ -14,7 +14,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 import torch
 
-from dsqvla.perception import deformable_sq as dsq
+from dsqvla.decomposition import deformable_sq as dsq
 
 # Number of points to sample for the network.
 # More or less points will be randomly sampled from the input point cloud.

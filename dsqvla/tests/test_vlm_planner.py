@@ -8,7 +8,7 @@ import pytest
 from dsqvla.grounding import GroundingBridge
 from dsqvla.inference import check_bboxes
 from dsqvla.inference_utils.utils import parse_command
-from dsqvla.perception.scene_records import ObservationRef, Validity
+from dsqvla.decomposition.scene_records import ObservationRef, Validity
 from dsqvla.planner.dsqvla_planner import TaskSession, VLMBoxSource, VLMPlanner, parse_answer
 
 IMAGE = np.zeros((480, 640, 3), np.uint8)

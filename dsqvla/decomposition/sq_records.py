@@ -4,7 +4,7 @@ Flat superquadric records and display helpers for the runner's per-instance resu
 import numpy as np
 import torch
 
-from dsqvla.perception.deformable_sq import surface_mesh
+from dsqvla.decomposition.deformable_sq import surface_mesh
 
 # One record per superquadric, in the frame of the input cloud:
 # centre (m), orientation quaternion, half-axes (m), exponents (profile, section), tapering

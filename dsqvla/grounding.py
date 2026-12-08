@@ -7,8 +7,8 @@ from typing import Callable, Iterable, Protocol, Sequence
 
 import numpy as np
 
-from dsqvla.perception.scene_records import Box, ObservationRef, SelectedObjectRecord, Validity
-from dsqvla.perception.sq_records import SUPERQUADRIC_DTYPE, superquadric_records
+from dsqvla.decomposition.scene_records import Box, ObservationRef, SelectedObjectRecord, Validity
+from dsqvla.decomposition.sq_records import SUPERQUADRIC_DTYPE, superquadric_records
 
 
 @dataclass(frozen=True)

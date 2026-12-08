@@ -2,9 +2,9 @@ import numpy as np
 import pytest
 import torch
 
-from dsqvla.perception import deformable_sq as dsq
-from dsqvla.perception.bgrem_utils import fit_plane_ransac, paint_labels
-from dsqvla.perception.superflex_utils import (
+from dsqvla.decomposition import deformable_sq as dsq
+from dsqvla.decomposition.bgrem_utils import fit_plane_ransac, paint_labels
+from dsqvla.decomposition.superflex_utils import (
     SuperFlexRunner, canonical_rotation, surface_quality_metrics,
 )
 

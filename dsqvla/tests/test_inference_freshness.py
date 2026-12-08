@@ -9,7 +9,7 @@ from omegaconf.errors import ConfigKeyError
 
 from dsqvla import inference
 from dsqvla.grounding import FixedBoxSource
-from dsqvla.perception.scene_records import ObservationRef, Validity
+from dsqvla.decomposition.scene_records import ObservationRef, Validity
 
 
 BOX = [2, 2, 9, 9]
@@ -35,7 +35,7 @@ def bad_fit(clouds, plane):
 
 @pytest.fixture
 def pipeline(monkeypatch, tmp_path):
-    system = object.__new__(inference.SQPerceptionSystem)
+    system = object.__new__(inference.SQDecompositionSystem)
     system.cfg = inference.load_config(overrides=[
         'grounding.min_box_px=3', 'segmentation.min_blob_area=1', 'superquadrics.min_points=4',
     ])
@@ -323,7 +323,7 @@ def test_close_works_before_the_loop_has_started(pipeline):
 
 def test_planner_client_is_closed_when_a_later_startup_step_fails(monkeypatch):
     planner = Mock()
-    cls = inference.SQPerceptionSystem
+    cls = inference.SQDecompositionSystem
     monkeypatch.setattr(cls, 'init_logging', lambda self: None)
     monkeypatch.setattr(cls, 'init_planner', lambda self: setattr(self, 'planner', planner))
     monkeypatch.setattr(cls, 'init_grounding', lambda self: None)

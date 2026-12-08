@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 from omegaconf import OmegaConf
 
-from dsqvla.perception.bgrem_utils import write_snapshot
-from dsqvla.perception.fastsam_utils import label_rgb, write_capture
-from dsqvla.perception.sq_records import superquadric_records, world_mesh
+from dsqvla.decomposition.bgrem_utils import write_snapshot
+from dsqvla.decomposition.fastsam_utils import label_rgb, write_capture
+from dsqvla.decomposition.sq_records import superquadric_records, world_mesh
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).resolve().parent / 'config.yaml'

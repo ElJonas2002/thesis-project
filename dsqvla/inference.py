@@ -10,7 +10,7 @@ Runs from the repository root (or through `dsqvla/inference.sh`):
     python -m dsqvla.inference --task "put the red cube in the bowl"   # VLM task mode
 
 Without any text or box prompt only the camera and the table plane are updated: FastSAM and
-SuperFlex run once a prompt arrives (`SQPerceptionSystem.set_prompt` is the entry point for a
+SuperFlex run once a prompt arrives (`SQDecompositionSystem.set_prompt` is the entry point for a
 planner). A single box without text selects one target instance (`dsqvla.grounding`): the overlay
 then shows only that instance (none if the box is empty or ambiguous), and `selected_object.json`
 reports the fit qualified for that target, if any.
@@ -34,13 +34,13 @@ from dsqvla.inference_utils.utils import (
     COMMAND_HELP, DEFAULT_CONFIG, load_config, Logger, make_run_dir, repo_path, save_frame,
     StdinCommands)
 from dsqvla.inference_utils.visualization import CvWindow, ViserScene
-from dsqvla.perception.bgrem_utils import (
+from dsqvla.decomposition.bgrem_utils import (
     camera_rays, clean_labels, fit_table, instance_cloud, paint_labels, TableParams)
-from dsqvla.perception.camera import RealSenseCamera
-from dsqvla.perception.fastsam_utils import (
+from dsqvla.decomposition.camera import RealSenseCamera
+from dsqvla.decomposition.fastsam_utils import (
     color_palette, load_fastsam, parse_prompt, segment_on_table)
-from dsqvla.perception.scene_records import ObservationRef, Validity
-from dsqvla.perception.superflex_utils import make_runner
+from dsqvla.decomposition.scene_records import ObservationRef, Validity
+from dsqvla.decomposition.superflex_utils import make_runner
 from dsqvla.planner.dsqvla_planner import TaskSession, VLMPlanner
 
 IDLE_STATUS = 'waiting for a prompt: drag a box, or type t <text> / b x1 y1 x2 y2'

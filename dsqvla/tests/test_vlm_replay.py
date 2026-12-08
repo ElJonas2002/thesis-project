@@ -1,6 +1,6 @@
 """
 Replay of the recorded Dec 2 VLM session (`logs/dsqvla/20261202_163252/run.log`) through the
-task loop of `SQPerceptionSystem`, against a stub OpenAI-compatible server that returns the
+task loop of `SQDecompositionSystem`, against a stub OpenAI-compatible server that returns the
 recorded replies in order. No GPU, camera or real VLM is used.
 
 Set DSQVLA_REPLAY_TRANSCRIPT=<file> to also write the replayed transcript, e.g. to compare two
@@ -18,7 +18,7 @@ import numpy as np
 import pytest
 
 from dsqvla import inference
-from dsqvla.perception.scene_records import ObservationRef
+from dsqvla.decomposition.scene_records import ObservationRef
 from dsqvla.planner.dsqvla_planner import VLMPlanner
 
 RUN_LOG = Path(os.environ.get(
@@ -69,7 +69,7 @@ def replay(tasks, replies, monkeypatch):
     monkeypatch.setattr(inference, 'VLMPlanner',
                         partial(VLMPlanner, client=stub_client(replies, kinds)))
     monkeypatch.setattr(inference.torch.cuda, 'is_available', lambda: False)
-    system = object.__new__(inference.SQPerceptionSystem)
+    system = object.__new__(inference.SQDecompositionSystem)
     system.cfg = inference.load_config(overrides=['planner.check_every_s=0'])
     system.log, system.scene, system.task_actions = messages.append, None, []
     system.init_grounding()

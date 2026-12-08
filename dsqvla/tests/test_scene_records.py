@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from dsqvla.perception.scene_records import (
+from dsqvla.decomposition.scene_records import (
     ObservationRef, SelectedObjectRecord, Validity, scene_summary,
 )
-from dsqvla.perception.sq_records import SUPERQUADRIC_DTYPE
+from dsqvla.decomposition.sq_records import SUPERQUADRIC_DTYPE
 
 
 def record(primitives=None, frame_number=27, timestamp_ms=32.125):
