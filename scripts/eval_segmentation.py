@@ -1,9 +1,14 @@
 """
 Offline benchmark of the background-removal / instance-segmentation front-ends on GraspNet-1Billion.
 
-Each pipeline is re-implemented here as a ROS-free copy of its node's `image_callback`
-(irs_bgrem_v1_1, u2net_bgrm, fastsam_bgrem) with the node defaults, so the nodes stay untouched.
-If a node changes, mirror the change in the matching segmenter below.
+Front-ends (--models):
+    - fastsam-s, fastsam-x: the live dsqvla segmentation step (`fit_table` -> `segment_on_table`
+      with no prompt -> `paint_labels` -> `clean_labels`), with the settings of
+      dsqvla/inference_utils/config.yaml; only the weights differ.
+    - geometric, u2net-v2, u2netp-v1: front-ends of the retired ROS nodes irs_bgrem_v1_1 and
+      u2net_bgrm, kept for the thesis comparison (code in scripts/retired_frontends/), with
+      those nodes' defaults.
+    - oracle: returns the ground truth, so every metric must come out perfect.
 
 Metrics (per frame, then aggregated per model):
     - Foreground: IoU, precision, recall, F-beta (beta^2 = 0.3), MAE, boundary F.
@@ -17,7 +22,7 @@ Metrics (per frame, then aggregated per model):
       F-score at 1% normalized length, active primitives and inference runtime.
       Reference is visible GT depth, not a complete mesh; volumetric IoU is unavailable.
 
-Run (ROS sourced for sensor_msgs, plus the venv):
+Run with the venv (no ROS needed):
     python scripts/eval_segmentation.py
     python scripts/eval_segmentation.py --models oracle --max-frames 8
     python scripts/eval_segmentation.py --superflex --sq-every 4
@@ -37,10 +42,17 @@ from scipy.optimize import linear_sum_assignment
 from scipy.spatial import cKDTree
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / 'src' / 'intel_realsense'))
+# Run as a script, so `dsqvla` is importable from anywhere; `retired_frontends` sits next to it.
+sys.path.insert(0, str(REPO_ROOT))
 
-from intel_realsense.bgrem_utils import (  # noqa: E402
-    fit_plane_ransac, label_blobs, reject_flying_pixels, snap_to_colour)
+from dsqvla.decomposition import deformable_sq  # noqa: E402
+from dsqvla.decomposition.bgrem_utils import (  # noqa: E402
+    clean_labels, fit_plane_ransac, fit_table, paint_labels, TableParams)
+from dsqvla.decomposition.fastsam_utils import load_fastsam, segment_on_table  # noqa: E402
+from dsqvla.decomposition.superflex_utils import (  # noqa: E402
+    DEFAULT_CHECKPOINT, evaluate_quality, make_runner)
+from dsqvla.inference_utils.utils import load_config  # noqa: E402
+from retired_frontends.geometric import label_blobs, snap_to_colour  # noqa: E402
 
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
@@ -56,8 +68,8 @@ CORE_METRICS += [f'sf_{key}' for key in
 
 
 # ============================================================================================
-# Segmenters: ROS-free copies of the nodes. Each returns labels (published mask ids),
-# cloud_labels (ids that become points), in_volume, points (row-major over in_volume), plane.
+# Segmenters. Each returns labels (published mask ids), cloud_labels (ids that become points),
+# in_volume, points (row-major over in_volume) and plane.
 # ============================================================================================
 
 class GeometricSegmenter:
@@ -68,6 +80,7 @@ class GeometricSegmenter:
                   min_blob_area=300, freeze_plane=False)
 
     def __init__(self):
+        self.table = TableParams.from_dict(self.params)
         self.kernel = cv.getStructuringElement(cv.MORPH_RECT, (5, 5))
         self.edge_kernel = cv.getStructuringElement(cv.MORPH_RECT, (3, 3))
         self.reset()
@@ -78,35 +91,14 @@ class GeometricSegmenter:
 
     def __call__(self, frame):
         p = self.params
-        color, depth, rays = frame['bgr'], frame['depth'], frame['rays']
-        in_volume = reject_flying_pixels(depth, self.edge_kernel, p['edge_threshold'],
-                                         p['edge_reference'], p['min_depth'], p['max_depth'])
-        if np.count_nonzero(in_volume) < 3:
-            in_volume[:] = False
+        in_volume, above, points, self.plane = fit_table(
+            frame['depth'], frame['rays'], self.table, self.plane, self.rng, self.edge_kernel)
 
-        mask = np.zeros(depth.shape, dtype=np.uint8)
-        labels = np.zeros(depth.shape, dtype=np.int32)
-        points = np.empty((0, 3))
-        above = np.zeros(depth.shape, dtype=bool)
-
+        mask = np.where(above, 255, 0).astype(np.uint8)
+        labels = np.zeros(mask.shape, dtype=np.int32)
         if in_volume.any():
-            points = back_project(depth, rays, in_volume)
-            if self.plane is None or not p['freeze_plane']:
-                sample = points
-                if points.shape[0] > p['ransac_samples']:
-                    sample = points[self.rng.choice(points.shape[0], p['ransac_samples'], replace=False)]
-                self.plane = fit_plane_ransac(sample, p['plane_threshold'],
-                                              p['ransac_iterations'], self.rng) or self.plane
-
-            if self.plane is None:
-                above = in_volume.copy()
-            else:
-                normal, offset = self.plane
-                above[in_volume] = (points @ normal + offset) > p['plane_clearance']
-            mask[above] = 255
-
             mask = cv.morphologyEx(mask, cv.MORPH_CLOSE, self.kernel)
-            mask = snap_to_colour(mask, color, p['guide_radius'], p['guide_eps'])
+            mask = snap_to_colour(mask, frame['bgr'], p['guide_radius'], p['guide_eps'])
             mask, labels = label_blobs(p['min_blob_area'], mask)
 
         cloud_labels = np.where(above, labels, 0)
@@ -127,7 +119,7 @@ class U2NetSegmenter:
                   ransac_samples=4000, min_blob_area=300, freeze_plane=False, amp=True)
 
     def __init__(self, variant, weights, device):
-        from intel_realsense.u2net import U2Net, U2NetP
+        from retired_frontends.u2net import U2Net, U2NetP
 
         self.device = device
         self.kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (5, 5))
@@ -199,19 +191,20 @@ class U2NetSegmenter:
 
 
 class FastSAMSegmenter:
-    """Mirror of fastsam_bgrem.FastSAMNode.image_callback (empty prompt: segment everything)."""
-    params = dict(img_size=640, conf=0.7, iou=0.85, min_depth=0.20, max_depth=1.20,
-                  plane_threshold=0.01, plane_clearance=0.01, edge_threshold=0.001,
-                  edge_reference=0.1, ransac_iterations=128, ransac_samples=4000,
-                  min_blob_area=300, freeze_plane=False, max_mask_ratio=0.3, min_above_ratio=0.5)
+    """
+    The live dsqvla segmentation step (`SQDecompositionSystem.step`) with no prompt, so FastSAM
+    segments everything that stands on the table. Settings come from `config` (default: the
+    live config.yaml); only the weights are chosen here.
+    """
 
-    def __init__(self, weights, device):
-        from ultralytics import FastSAM
-
+    def __init__(self, weights, device, config=None):
         if not os.path.isfile(weights):
             raise FileNotFoundError(f'Weights not found: {weights}')
-        self.model = FastSAM(weights)
-        self.device = device
+        self.settings = (config or load_config()).segmentation
+        self.model, _ = load_fastsam(weights, str(device))
+        self.predict_args = dict(device=device, conf=self.settings.conf, iou=self.settings.iou,
+                                 imgsz=self.settings.img_size)
+        self.table = TableParams.from_dict(dict(self.settings.table))
         self.edge_kernel = cv.getStructuringElement(cv.MORPH_RECT, (3, 3))
         self.reset()
 
@@ -219,71 +212,14 @@ class FastSAMSegmenter:
         self.rng = np.random.default_rng(0)
         self.plane = None
 
-    def fit_table(self, depth, rays):
-        p = self.params
-        in_volume = reject_flying_pixels(depth, self.edge_kernel, p['edge_threshold'],
-                                         p['edge_reference'], p['min_depth'], p['max_depth'])
-        above = np.zeros(depth.shape, dtype=bool)
-        if np.count_nonzero(in_volume) < 3:
-            return np.zeros_like(in_volume), above, np.empty((0, 3), np.float32)
-
-        points = back_project(depth, rays, in_volume)
-        if self.plane is None or not p['freeze_plane']:
-            sample = points
-            if points.shape[0] > p['ransac_samples']:
-                sample = points[self.rng.choice(points.shape[0], p['ransac_samples'], replace=False)]
-            self.plane = fit_plane_ransac(sample, p['plane_threshold'],
-                                          p['ransac_iterations'], self.rng) or self.plane
-
-        if self.plane is None:
-            above[in_volume] = True
-        else:
-            normal, offset = self.plane
-            above[in_volume] = (points @ normal + offset) > p['plane_clearance']
-        return in_volume, above, points
-
-    @staticmethod
-    def full_masks(result):
-        from ultralytics.utils.ops import scale_masks
-
-        if result.masks is None or len(result) == 0:
-            return torch.zeros((0, *result.orig_shape), dtype=torch.bool)
-        masks = result.masks.data
-        if masks.shape[1:] != result.orig_shape:
-            masks = scale_masks(masks[None].float(), result.orig_shape)[0]
-        return masks > 0.5
-
-    def on_table(self, masks, in_volume, above):
-        p = self.params
-        h, w = in_volume.shape
-        above_t = torch.from_numpy(above).to(masks.device)
-        valid_t = torch.from_numpy(in_volume).to(masks.device)
-        area = masks.sum((1, 2))
-        raised = (masks & above_t).sum((1, 2))
-        valid = (masks & valid_t).sum((1, 2))
-        return ((area < p['max_mask_ratio'] * h * w)
-                & (raised >= p['min_blob_area'])
-                & (raised > p['min_above_ratio'] * valid))
-
     def __call__(self, frame):
-        p = self.params
-        color, depth = frame['bgr'], frame['depth']
-        in_volume, above, points = self.fit_table(depth, frame['rays'])
-
-        result = self.model.predict(color, device=self.device, conf=p['conf'], iou=p['iou'],
-                                    verbose=False, imgsz=p['img_size'])[0]
-        masks = self.full_masks(result)
-        if len(masks):
-            masks = masks[self.on_table(masks, in_volume, above)]
-
-        masks = masks.cpu().numpy()
-        labels = np.zeros(depth.shape, dtype=np.int32)
-        for i in np.argsort(-masks.sum((1, 2))):
-            labels[masks[i]] = i + 1
-        labels[~above] = 0
-
-        ids, counts = np.unique(labels, return_counts=True)
-        labels[np.isin(labels, ids[counts < p['min_blob_area']])] = 0
+        seg = self.settings
+        in_volume, above, points, self.plane = fit_table(
+            frame['depth'], frame['rays'], self.table, self.plane, self.rng, self.edge_kernel)
+        masks = segment_on_table(self.model, [frame['bgr']], [(in_volume, above)], None,
+                                 self.predict_args, seg.max_mask_ratio, seg.min_blob_area,
+                                 seg.min_above_ratio)[0]
+        labels = clean_labels(paint_labels(masks, above.shape), above, seg.min_blob_area)
         return dict(labels=labels, cloud_labels=labels, in_volume=in_volume,
                     points=points, plane=self.plane)
 
@@ -595,8 +531,6 @@ def plane_metrics(plane, gt_plane):
 
 def radial_error(points, primitives):
     """Mean rigid/deformed radial distance to the closest primitive, in mm."""
-    from intel_realsense import deformable_sq
-
     if len(primitives['scale']) == 0 or points.shape[0] == 0:
         return float('nan')
     pts = torch.from_numpy(points).double()
@@ -608,8 +542,6 @@ def radial_error(points, primitives):
 
 def sq_metrics(runner, clouds, plane, device, samples=4096, resolution=40):
     """SuperFlex task metrics on matched visible GT clouds, prefixed `sf_`."""
-    from intel_realsense.superflex_utils import evaluate_quality
-
     clouds = [(p, r) for p, r in clouds if p.shape[0] >= 32]
     if not clouds:
         return {}
@@ -630,6 +562,7 @@ def sq_metrics(runner, clouds, plane, device, samples=4096, resolution=40):
         if len(prim['scale']):
             edges = np.sort(prim['scale'], axis=1)
             flatness.append(float(np.mean(edges[:, 0] / edges[:, 2])))
+
     def mean_valid(values):
         values = [v for v in values if v is not None and np.isfinite(v)]
         return float(np.mean(values)) if values else float('nan')
@@ -784,8 +717,8 @@ def main():
     parser.add_argument('--sq-resolution', type=int, default=40, help='surface tessellation')
     parser.add_argument('--sq-warmup', type=int, default=2, help='untimed initial runner calls')
     parser.add_argument('--checkpoint-dir', default='',
-                        help='empty selects superflex/checkpoints/robust')
-    parser.add_argument('--out', default=str(REPO_ROOT / 'doc' / 'metrics'))
+                        help='empty selects models/superflex/robust')
+    parser.add_argument('--out', default=str(REPO_ROOT / 'runs' / 'metrics_sq'))
     args = parser.parse_args()
     if (args.sq_every <= 0 or args.sq_samples <= 0 or args.sq_resolution < 2
             or args.sq_warmup < 0):
@@ -799,11 +732,8 @@ def main():
     device = torch.device(args.device or ('cuda' if torch.cuda.is_available() else 'cpu'))
     runner = None
     if args.sq_backend:
-        from intel_realsense.superflex_utils import DEFAULT_CHECKPOINT, make_runner
-        args.checkpoint_dir = args.checkpoint_dir or str(
-            REPO_ROOT / 'superflex' / DEFAULT_CHECKPOINT)
-        runner = make_runner(repo_root=str(REPO_ROOT),
-                             checkpoint_dir=args.checkpoint_dir, device=str(device), profile=True)
+        args.checkpoint_dir = args.checkpoint_dir or str(DEFAULT_CHECKPOINT)
+        runner = make_runner(checkpoint_dir=args.checkpoint_dir, device=str(device), profile=True)
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)

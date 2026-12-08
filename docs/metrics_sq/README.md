@@ -98,13 +98,15 @@ Bending, then tapering, are applied in that order before evaluating the radial d
 Run from the repository root; use a **new output directory**, not the historical CSV directory:
 
 ```bash
-PATH="$PWD/.venv/bin:$PATH" .venv/bin/python scripts/eval_segmentation.py \
+.venv/bin/python scripts/eval_segmentation.py \
   --models oracle --superflex --scenes 90 --max-frames 2 --sq-every 1 \
   --checkpoint-dir '' --sq-samples 4096 --sq-resolution 40 --sq-warmup 2 \
   --out runs/sf-quality-pilot
 ```
 
-`--sq-backend superflex` is equivalent to `--superflex`; `--superdec` retains the rigid backend. `--sq-every` aliases `--superdec-every` (default 4). Empty `--checkpoint-dir` selects `robust` for SuperFlex or `normalized` for SuperDec. For full experiments, select all intended models/scenes and remove `--max-frames 2`; the example is only a smoke check.
+No ROS is needed. An empty `--checkpoint-dir` selects `models/superflex/robust`. For full experiments, select all intended models/scenes and remove `--max-frames 2`; the example is only a smoke check.
+
+**Front-ends (since 2026-12-07).** `fastsam-s` and `fastsam-x` run the live `dsqvla` segmentation step (`fit_table` → `segment_on_table` with no prompt → `paint_labels` → `clean_labels`) with the settings of `dsqvla/inference_utils/config.yaml`, instead of a hand-written copy. `geometric`, `u2net-v2` and `u2netp-v1` come from the retired ROS nodes; their code is kept in [`scripts/retired_frontends/`](../../scripts/retired_frontends/), and their table step is the same `fit_table`. On the first 8 frames of scene 90 this version reproduces the 2026-11-03 per-frame segmentation, point-cloud and plane metrics exactly (difference 0) for `geometric`, `u2net-v2`, `u2netp-v1` and `fastsam-x`. SuperFlex metrics depend on the order models share the runner's random preprocessing; where that order matches, they agree to within 0.5 % (GPU noise).
 
 ## Results
 
@@ -138,22 +140,14 @@ PATH="$PWD/.venv/bin:$PATH" .venv/bin/python scripts/eval_segmentation.py \
 
 >**Note:.** *U²-Net was trained on GraspNet scenes 0-89, and scenes 90-99 may have been used to select `best.pth`, which would give it a slight bias. U²-Net does not apply `reject_flying_pixels`, so its 3D metrics also reflect that design choice. The temporal stability of the masks is not measured, because the GraspNet camera moves between views.
 
-To reproduce all five methods from the repository root (ROS sourced):
+To reproduce all five methods from the repository root (no ROS needed; `models/FastSAM-s.pt` must be present):
 
 ```bash
-mkdir -p runs/sf-quality-full/legacy
-git show 7910c47^:src/intel_realsense/intel_realsense/u2net.py \
-  > runs/sf-quality-full/legacy/u2net.py
-PATH="$PWD/.venv/bin:$PATH" PYTHONPATH="src/intel_realsense:$PYTHONPATH" \
-  .venv/bin/python - \
+.venv/bin/python scripts/eval_segmentation.py \
   --models geometric,u2net-v2,u2netp-v1,fastsam-s,fastsam-x --superflex \
   --scenes 90-99 --stride 8 --size 640x480 --device cuda \
   --sq-every 4 --sq-samples 4096 --sq-resolution 40 --sq-warmup 2 \
-  --warmup 5 --out runs/sf-quality-full <<'PY'
-from pathlib import Path
-import runpy
-import intel_realsense
-intel_realsense.__path__.append(str(Path('runs/sf-quality-full/legacy').resolve()))
-runpy.run_path('scripts/eval_segmentation.py', run_name='__main__')
-PY
+  --warmup 5 --out runs/sf-quality-full
 ```
+
+The 2026-11-03 run itself was made in two parts: `geometric`, then `u2net-v2,u2netp-v1,fastsam-s,fastsam-x`, after the first run stopped at U²-Net. Each part started a new SuperFlex runner, which `sf_*` values depend on (see above). The exact code of that run is in git before commit `0e14f06`, with the U²-Net model from `7910c47^`.
