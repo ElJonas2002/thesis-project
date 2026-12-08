@@ -4,6 +4,7 @@
 
 #ROS 2 build directories
 src/
+!dsqvla/decomposition/superflex/pvcnn/src/
 
 # Scripts not needed
 **/__pycache__
