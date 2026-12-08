@@ -2,18 +2,17 @@
 .venv/
 .pytest_cache/
 
-#ROS 2 build directories
-src/
-!dsqvla/decomposition/superflex/pvcnn/src/
+# ROS 2 build directories
+/src/
 
 # Scripts not needed
 **/__pycache__
 scripts/u2net.py
 scripts/u2net_train.py
 
-#Models
+# Models
 runs/
-models/
+/models/
 
 # Other files
 cyclonedds_config.xml

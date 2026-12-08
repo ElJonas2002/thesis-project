@@ -57,7 +57,7 @@ planner:                      # VLM task mode (--task / `v <task>`); start the s
 
 visualization:
   window: true                # OpenCV overlay; drag a box to prompt, right-click clears boxes
-  viser: false
+  viser: true
   viser_port: 8080
   point_size: 0.002
 
