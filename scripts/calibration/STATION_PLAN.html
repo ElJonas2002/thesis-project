@@ -37,7 +37,7 @@ kbd{border:1px solid #9ca3af;border-bottom-width:2px;border-radius:4px;padding:0
 <td>Both <b>on</b> and tightened. Then never take them apart again</td></tr>
 <tr><td>Franka Desk end effector</td><td>"None", the board's weight can be neglected</td>
 <td>"Franka Hand"</td></tr>
-<tr><td>Board</td><td>Flange board (6 × 4 squares of 30 mm)</td><td>Board flat on the table (8 × 11 squares of 24 mm), still for the whole session</td></tr>
+<tr><td>Board</td><td>Flange board (6 × 4 squares of 30 mm)</td><td>Board flat on the table (8 × 11 squares of 42 mm), still for the whole session</td></tr>
 <tr><td><code>load_gripper</code></td><td><code>false</code></td><td><code>true</code></td></tr></table>
 <p><b>Stop the recorder and teleop first.</b> The recorder holds both cameras, the teleop launch needs the gripper, and the robot takes only one FCI client at a time.</p>
 <p><b>In Desk</b> (<code>http://&lt;robot IP&gt;</code>), in this order: (a) set the end effector (top-right menu → Settings → End effector); (b) unlock the joints (padlock in the sidebar); (c) top-right menu → <b>Activate FCI</b>, and leave its pop-up open.</p>
@@ -56,7 +56,7 @@ roslaunch franka_control franka_control.launch robot_ip:=&lt;robot IP&gt; load_g
 <h3>3. Terminal 2: capture tool</h3>
 <pre>cd ~/calibration
 python3 capture_stations.py head  --square-mm &lt;measured&gt; --desk-end-effector "None"       # eye-to-hand (head camera) calibration
-python3 capture_stations.py wrist --square-mm 24.0 --desk-end-effector "Franka Hand"      # eye-in-hand (wrist) calibration</pre>
+python3 capture_stations.py wrist --square-mm 42.0 --desk-end-effector "Franka Hand"      # eye-in-hand (wrist) calibration</pre>
 <p>Measure 5 squares of the printed flange board with calipers, then divide by 5. Each run makes a new folder under <code>sessions/</code>. Pass <code>--out</code> to continue an existing one. With no display, add <code>--no-window</code> and type the key letters, then Enter.</p>
 <h3>4. At each station</h3>
 <ol>

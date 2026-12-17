@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSQVLA — Auditoría del código y de las sesiones (2026-12-17)</title>
+<style>
+  :root { --ink:#1d2330; --muted:#5b6475; --line:#d6dae3; --bg:#ffffff; --soft:#f6f7fa;
+          --frozen:#3b6fb6; --frozen-bg:#e8f0fb; --train:#c76a12; --train-bg:#fdeee0;
+          --inj:#2e8b57; --inj-bg:#e6f4ea; --ext:#8a8f99; --ext-bg:#f1f2f4; --warn:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.6 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1060px; margin:0 auto; padding:32px 28px 80px; }
+  h1 { font-size:30px; line-height:1.25; margin:0 0 6px; }
+  h2 { font-size:23px; margin:48px 0 12px; padding-top:12px; border-top:2px solid var(--ink); }
+  h3 { font-size:18px; margin:30px 0 8px; }
+  h4 { font-size:16px; margin:20px 0 6px; }
+  p, li { max-width:78ch; }
+  .meta { color:var(--muted); font-size:14px; }
+  nav.toc { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:12px 20px; margin:22px 0; font-size:15px; }
+  nav.toc ol { margin:6px 0; padding-left:22px; columns:2; column-gap:36px; }
+  table { border-collapse:collapse; width:100%; margin:12px 0 18px; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 9px; vertical-align:top; text-align:left; }
+  th { background:var(--soft); font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  code { font:13px/1.4 "SFMono-Regular", Consolas, "Liberation Mono", monospace; background:var(--soft); padding:1px 4px; border-radius:3px; }
+  .box { border:1px solid var(--line); border-left:4px solid var(--frozen); background:var(--soft); padding:10px 16px; border-radius:6px; margin:14px 0; }
+  .box.warn { border-left-color:var(--warn); }
+  .box.ok { border-left-color:var(--inj); }
+  figure { margin:22px 0 26px; }
+  figcaption { font-size:14px; color:var(--muted); margin-top:6px; max-width:none; }
+  figcaption b { color:var(--ink); }
+  svg.fig { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  svg text { font-family:"Segoe UI", Roboto, Arial, sans-serif; fill:#1d2330; }
+  svg .hdr { font-size:13px; font-weight:600; }
+  svg .lbl { font-size:12.5px; font-weight:600; }
+  svg .sub { font-size:11px; fill:#5b6475; }
+  svg .tiny { font-size:10px; fill:#5b6475; }
+  svg .mono { font-family:Consolas, "Liberation Mono", monospace; font-size:10.5px; fill:#1d2330; }
+  .tag { display:inline-block; font-size:12px; font-weight:600; padding:1px 7px; border-radius:10px; border:1px solid; white-space:nowrap; }
+  .t-ok { color:#1f6b3f; border-color:#8cc5a2; background:#ecf7f0; }
+  .t-part { color:#8a5a00; border-color:#e5c27a; background:#fdf5e3; }
+  .t-no { color:#a1261e; border-color:#e2a29d; background:#fbecea; }
+  .t-plan { color:#3b4a6b; border-color:#aab6d3; background:#eef1f8; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--muted); margin:8px 0; }
+  .legend span::before { content:""; display:inline-block; width:14px; height:11px; margin-right:5px; vertical-align:-1px; border:1.5px solid; border-radius:2px; }
+  .lg-frozen::before { background:var(--frozen-bg); border-color:var(--frozen) !important; }
+  .lg-train::before { background:var(--train-bg); border-color:var(--train) !important; }
+  .lg-inj::before { background:var(--inj-bg); border-color:var(--inj) !important; }
+  .lg-ext::before { background:var(--ext-bg); border-color:var(--ext) !important; border-style:dashed !important; }
+  .eq { font-family:"Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size:17px; background:var(--soft); padding:10px 16px; border-radius:6px; margin:10px 0; overflow-x:auto; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:820px) { .grid2 { grid-template-columns:1fr; } nav.toc ol { columns:1; } }
+  @media print { h2 { break-before:page; } figure, table { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>DSQVLA: auditoría del código y de las sesiones</h1>
+<p class="meta">Fecha: 2026-12-17 (CST, UTC−6) · Código revisado: rama <code>main</code>, commit <code>c4174b8</code> (igual a <code>origin/main</code>) · Auditor: sesión de Claude Code <code>8ca3651d</code> («Auditoría de sesiones DSQVLA») · Estructura: Agentic Engineering Protocol, <a href="../Agentic-Engineering-Protocol/protocol/01-audit.md">01 — Auditoría</a> · Detalle de las sesiones: <a href="SESSION_AUDIT_2026-12-17.md">SESSION_AUDIT_2026-12-17.md</a></p>
+
+<div class="box">
+<b>Cómo leer las etiquetas de evidencia</b> (protocolo 01):
+<code>CONFIRMADO</code> = esta auditoría lo volvió a comprobar hoy (prueba, archivo, git o código).
+<code>RESPALDADO</code> = lo revisó un revisor independiente, pero no se repitió hoy.
+<code>AUTO-REPORTADO</code> = solo lo afirma la sesión que hizo el trabajo.
+<code>NO VERIFICADO</code> = no se pudo comprobar.
+</div>
+
+<nav class="toc"><b>Contenido</b>
+<ol>
+  <li><a href="#resumen">Resumen</a></li>
+  <li><a href="#proyecto">Definición del proyecto y objetivo</a></li>
+  <li><a href="#conceptos">Conceptos de fondo</a></li>
+  <li><a href="#arquitectura">Arquitectura actual del VLA</a></li>
+  <li><a href="#bloques">Propósito y ventajas de cada bloque</a></li>
+  <li><a href="#sesiones">Auditoría de las sesiones</a></li>
+  <li><a href="#hallazgos">Hallazgos</a></li>
+  <li><a href="#trabajo">Trabajo hecho y trabajo por hacer</a></li>
+  <li><a href="#decisiones">Decisiones pendientes</a></li>
+</ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="resumen">1. Resumen</h2>
+<ul>
+  <li><b>Qué es DSQVLA.</b> Un modelo visión-lenguaje-acción (VLA) jerárquico para que un robot Franka Emika agarre objetos sobre una mesa. Tiene dos partes: un <b>planificador</b> (un VLM, Qwen3-VL-4B) y una <b>política</b> (un transformer de difusión, como el de DexGraspVLA). La idea nueva es darle a la política la <b>forma 3D de los objetos</b> como <b>superquadrics deformables</b>, obtenidas con SuperFlex a partir de una sola cámara.</li>
+  <li><b>Qué funciona hoy.</b> En vivo corren la cámara, la percepción (mesa, FastSAM, SuperFlex) y el planificador VLM (divide la tarea, encuentra el objeto con una caja y revisa si el paso terminó). La política (codificador de observación, experto de acción e inyector de superquadrics) <b>está construida y probada, pero no está conectada</b> al lazo en vivo ni al robot, y <b>todavía no está entrenada</b>.</li>
+  <li><b>Pruebas.</b> <code>dsqvla/tests</code>: 225 pasan y 2 se omiten. <code>scripts/tests</code>: 11 pasan. <code>scripts/calibration/tests</code>: 71 pasan. <code>CONFIRMADO</code> hoy.</li>
+  <li><b>Bloqueos principales.</b> (1) No hay demostraciones con acciones suficientes para entrenar; (2) no existe el entorno de Genesis con la cámara del laboratorio; (3) la calibración de las cámaras está pendiente; (4) el plan de entrenamiento (PLAN-DSQ-05) sigue sin aprobarse.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="proyecto">2. Definición del proyecto y objetivo</h2>
+
+<h3>2.1 El problema</h3>
+<p>Un modelo VLA recibe una imagen de la escena y una instrucción escrita, por ejemplo «toma la taza roja», y produce los movimientos del robot. Para agarrar bien, el modelo debe saber <b>dónde</b> está el objeto y también <b>qué forma tiene</b>. La mayoría de los VLA solo ven imágenes 2D. Las alternativas 3D (mapas de profundidad o nubes de puntos) describen solo la cara que ve la cámara. Con una sola cámara, la parte de atrás del objeto no aporta información.</p>
+<p>Una <b>superquadric</b> resume la forma de un objeto con pocos números y también describe la parte que no se ve. Su versión <b>deformable</b> (con ahusamiento y flexión) describe además objetos curvos o que se estrechan. Hasta ahora estas formas se usaron para calcular agarres o para reconstruir objetos, pero <b>no como entrada de una política VLA</b>.</p>
+
+<h3>2.2 Pregunta de investigación e hipótesis</h3>
+<div class="box">
+<p><b>Pregunta.</b> ¿En qué medida condicionar una política VLA de una sola cámara con parámetros de superquadrics deformables aumenta la tasa de éxito en tareas de agarre, comparada con el modelo base y con una representación de superquadrics rígidas?</p>
+<p><b>Hipótesis.</b> En simulación, la política condicionada con superquadrics deformables logra una tasa de éxito de agarre mayor que el modelo base y que la misma política con superquadrics rígidas, en tareas de agarre sobre mesa con un Franka Emika con pinza paralela.</p>
+</div>
+
+<table>
+<tr><th>Elemento</th><th>Definición (protocolo de tesis)</th></tr>
+<tr><td>Variable independiente</td><td>Tipo de información geométrica que recibe la política, con tres niveles: (1) sin primitivas (base); (2) superquadrics rígidas, 11 parámetros (3 tamaño, 2 forma, 3 orientación, 3 posición); (3) superquadrics deformables, 19 parámetros (los 11 rígidos + 2 de ahusamiento + 6 de flexión).</td></tr>
+<tr><td>Variable dependiente</td><td>Tasa de éxito de agarre. <b>Levantar:</b> el objeto sube al menos 10 cm y se sostiene al menos 3 s. <b>Tomar y colocar:</b> el objeto queda en el destino con un error de 1 cm (etapa 2 del protocolo dice 3 cm; ver hallazgo H9).</td></tr>
+<tr><td>Muestra</td><td>Escenas con 3 a 5 objetos. Al menos 30 ensayos por condición en simulación y 20 en el robot real. Las tres variantes se prueban con las mismas condiciones iniciales (observaciones pareadas).</td></tr>
+<tr><td>Criterio de refutación</td><td>La hipótesis se refuta si, en simulación, la variante deformable no supera a la base o a la rígida.</td></tr>
+</table>
+
+<h3>2.3 Objetivos</h3>
+<p><b>Objetivo general.</b> Determinar en qué medida las superquadrics deformables, como entrada de una política VLA de una sola cámara, aumentan el éxito de agarre frente al modelo base y frente a superquadrics rígidas.</p>
+<ol>
+  <li>Medir qué tan fiel es la forma que dan las superquadrics rígidas y deformables a partir de nubes parciales de una sola cámara.</li>
+  <li>Crear un esquema que agregue los parámetros a la política base, para tener tres variantes que solo difieren en la geometría que reciben.</li>
+  <li>Comparar en simulación la tasa de éxito de las tres variantes.</li>
+  <li>Comparar en el robot real y ver si la diferencia se mantiene.</li>
+</ol>
+<p>El trabajo tiene 6 etapas: (1) obtener y evaluar las superquadrics; (2) preparar la simulación en Genesis World; (3) condicionar y entrenar la política (aprendizaje por imitación y luego DPPO); (4) evaluar en simulación; (5) validar en el Franka real; (6) analizar los resultados.</p>
+
+<!-- ============================================================ -->
+<h2 id="conceptos">3. Conceptos de fondo</h2>
+
+<h3>3.1 VLA, VLM y modelos jerárquicos</h3>
+<ul>
+  <li><b>VLM (Vision-Language Model).</b> Un modelo que recibe imágenes y texto y responde con texto. Ejemplo: Qwen3-VL-4B (4 mil millones de parámetros). Sabe describir escenas y dar cajas (bounding boxes) de objetos, pero no sabe mover un robot.</li>
+  <li><b>VLA (Vision-Language-Action).</b> Un modelo que recibe imágenes y una instrucción y produce <b>acciones</b> del robot (posiciones de las articulaciones y de la pinza).</li>
+  <li><b>VLA jerárquico.</b> Divide el trabajo en dos niveles. Un <b>planificador</b> (el VLM) entiende la instrucción, la divide en pasos y señala el objeto. Un <b>controlador</b> o <b>política</b> de bajo nivel genera los movimientos. DexGraspVLA (Zhong et al., arXiv 2502.20900) usa este diseño: el VLM entrega una caja del objeto, la caja se convierte en máscara y la política usa esa máscara. DSQVLA sigue el mismo diseño.</li>
+</ul>
+
+<h3>3.2 Superquadrics rígidas</h3>
+<p>Una superquadric es una superficie cerrada definida por una ecuación. En su sistema local, un punto (x, y, z) está dentro si F &lt; 1, sobre la superficie si F = 1 y fuera si F &gt; 1:</p>
+<div class="eq">F(x, y, z) = ( |x / a₁|<sup>2/ε₂</sup> + |y / a₂|<sup>2/ε₂</sup> )<sup>ε₂/ε₁</sup> + |z / a₃|<sup>2/ε₁</sup></div>
+<ul>
+  <li><b>a₁, a₂, a₃</b>: medias longitudes de los ejes (el tamaño), en metros.</li>
+  <li><b>ε₁ (perfil) y ε₂ (sección)</b>: exponentes de forma. Valores cerca de 0 dan cajas; 1 da elipsoides; cerca de 2 da formas de rombo. En SuperFlex están entre 0.1 y 1.9.</li>
+  <li>Además, una <b>rotación</b> (3 grados de libertad) y una <b>posición</b> (3) colocan la forma en la escena. Total: 3 + 2 + 3 + 3 = <b>11 parámetros</b>.</li>
+  <li>Un objeto complejo (una taza con asa) se describe con <b>varias</b> superquadrics. SuperFlex da hasta 16 por objeto.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 750 400" class="fig" role="img" aria-label="Formas de superquadrics"><text x="8" y="16" class="hdr">(a) Superquadric rígida: el exponente ε cambia la forma (corte 2D)</text><text x="8" y="220" class="hdr">(b) Superquadric deformable (SuperFlex): ahusamiento y flexión</text><path d="M113.0,85.0 L113.0,48.9 L113.0,46.3 L113.0,44.7 L113.0,43.5 L113.0,42.6 L113.0,41.8 L112.9,41.1 L112.9,40.6 L112.9,40.0 L112.9,39.6 L112.8,39.2 L112.8,38.8 L112.8,38.4 L112.7,38.1 L112.7,37.8 L112.7,37.5 L112.6,37.2 L112.6,36.9 L112.5,36.7 L112.5,36.5 L112.4,36.3 L112.3,36.1 L112.3,35.9 L112.2,35.7 L112.1,35.5 L112.1,35.4 L112.0,35.2 L111.9,35.0 L111.8,34.9 L111.7,34.8 L111.6,34.6 L111.5,34.5 L111.4,34.4 L111.3,34.3 L111.2,34.2 L111.0,34.1 L110.9,34.0 L110.8,33.9 L110.6,33.8 L110.5,33.7 L110.3,33.7 L110.1,33.6 L109.9,33.5 L109.7,33.5 L109.5,33.4 L109.3,33.4 L109.1,33.3 L108.8,33.3 L108.5,33.2 L108.2,33.2 L107.9,33.1 L107.5,33.1 L107.1,33.1 L106.6,33.1 L106.0,33.0 L105.3,33.0 L104.5,33.0 L103.3,33.0 L101.4,33.0 L76.1,33.0 L48.6,33.0 L46.7,33.0 L45.5,33.0 L44.7,33.0 L44.0,33.0 L43.4,33.1 L42.9,33.1 L42.5,33.1 L42.1,33.1 L41.8,33.2 L41.5,33.2 L41.2,33.3 L40.9,33.3 L40.7,33.4 L40.5,33.4 L40.3,33.5 L40.1,33.5 L39.9,33.6 L39.7,33.7 L39.5,33.7 L39.4,33.8 L39.2,33.9 L39.1,34.0 L39.0,34.1 L38.8,34.2 L38.7,34.3 L38.6,34.4 L38.5,34.5 L38.4,34.6 L38.3,34.8 L38.2,34.9 L38.1,35.0 L38.0,35.2 L37.9,35.4 L37.9,35.5 L37.8,35.7 L37.7,35.9 L37.7,36.1 L37.6,36.3 L37.5,36.5 L37.5,36.7 L37.4,36.9 L37.4,37.2 L37.3,37.5 L37.3,37.8 L37.3,38.1 L37.2,38.4 L37.2,38.8 L37.2,39.2 L37.1,39.6 L37.1,40.0 L37.1,40.6 L37.1,41.1 L37.0,41.8 L37.0,42.6 L37.0,43.5 L37.0,44.7 L37.0,46.3 L37.0,48.9 L37.0,83.4 L37.0,121.1 L37.0,123.7 L37.0,125.3 L37.0,126.5 L37.0,127.4 L37.0,128.2 L37.1,128.9 L37.1,129.4 L37.1,130.0 L37.1,130.4 L37.2,130.8 L37.2,131.2 L37.2,131.6 L37.3,131.9 L37.3,132.2 L37.3,132.5 L37.4,132.8 L37.4,133.1 L37.5,133.3 L37.5,133.5 L37.6,133.7 L37.7,133.9 L37.7,134.1 L37.8,134.3 L37.9,134.5 L37.9,134.6 L38.0,134.8 L38.1,135.0 L38.2,135.1 L38.3,135.2 L38.4,135.4 L38.5,135.5 L38.6,135.6 L38.7,135.7 L38.8,135.8 L39.0,135.9 L39.1,136.0 L39.2,136.1 L39.4,136.2 L39.5,136.3 L39.7,136.3 L39.9,136.4 L40.1,136.5 L40.3,136.5 L40.5,136.6 L40.7,136.6 L40.9,136.7 L41.2,136.7 L41.5,136.8 L41.8,136.8 L42.1,136.9 L42.5,136.9 L42.9,136.9 L43.4,136.9 L44.0,137.0 L44.7,137.0 L45.5,137.0 L46.7,137.0 L48.6,137.0 L74.0,137.0 L101.4,137.0 L103.3,137.0 L104.5,137.0 L105.3,137.0 L106.0,137.0 L106.6,136.9 L107.1,136.9 L107.5,136.9 L107.9,136.9 L108.2,136.8 L108.5,136.8 L108.8,136.7 L109.1,136.7 L109.3,136.6 L109.5,136.6 L109.7,136.5 L109.9,136.5 L110.1,136.4 L110.3,136.3 L110.5,136.3 L110.6,136.2 L110.8,136.1 L110.9,136.0 L111.0,135.9 L111.2,135.8 L111.3,135.7 L111.4,135.6 L111.5,135.5 L111.6,135.4 L111.7,135.2 L111.8,135.1 L111.9,135.0 L112.0,134.8 L112.1,134.6 L112.1,134.5 L112.2,134.3 L112.3,134.1 L112.3,133.9 L112.4,133.7 L112.5,133.5 L112.5,133.3 L112.6,133.1 L112.6,132.8 L112.7,132.5 L112.7,132.2 L112.7,131.9 L112.8,131.6 L112.8,131.2 L112.8,130.8 L112.9,130.4 L112.9,130.0 L112.9,129.4 L112.9,128.9 L113.0,128.2 L113.0,127.4 L113.0,126.5 L113.0,125.3 L113.0,123.7 L113.0,121.1 Z" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/><text x="75" y="165" class="lbl" text-anchor="middle">ε = 0.1</text><text x="75" y="181" class="sub" text-anchor="middle">caja</text><path d="M263.0,85.0 L263.0,76.6 L263.0,73.1 L262.9,70.4 L262.9,68.2 L262.8,66.2 L262.8,64.4 L262.7,62.8 L262.6,61.3 L262.5,59.9 L262.3,58.5 L262.2,57.3 L262.1,56.1 L261.9,55.0 L261.7,53.9 L261.5,52.8 L261.3,51.8 L261.1,50.9 L260.9,50.0 L260.6,49.1 L260.4,48.2 L260.1,47.4 L259.8,46.6 L259.5,45.9 L259.2,45.1 L258.8,44.4 L258.5,43.7 L258.1,43.1 L257.8,42.5 L257.4,41.9 L257.0,41.3 L256.5,40.7 L256.1,40.2 L255.6,39.7 L255.1,39.2 L254.6,38.7 L254.1,38.2 L253.6,37.8 L253.0,37.4 L252.5,37.0 L251.9,36.6 L251.2,36.3 L250.6,35.9 L249.9,35.6 L249.2,35.3 L248.5,35.0 L247.7,34.8 L247.0,34.5 L246.1,34.3 L245.3,34.1 L244.3,33.9 L243.4,33.7 L242.3,33.6 L241.2,33.4 L240.0,33.3 L238.7,33.2 L237.3,33.1 L235.6,33.1 L233.7,33.0 L231.1,33.0 L225.0,33.0 L218.9,33.0 L216.3,33.0 L214.4,33.1 L212.7,33.1 L211.3,33.2 L210.0,33.3 L208.8,33.4 L207.7,33.6 L206.6,33.7 L205.7,33.9 L204.7,34.1 L203.9,34.3 L203.0,34.5 L202.3,34.8 L201.5,35.0 L200.8,35.3 L200.1,35.6 L199.4,35.9 L198.8,36.3 L198.1,36.6 L197.5,37.0 L197.0,37.4 L196.4,37.8 L195.9,38.2 L195.4,38.7 L194.9,39.2 L194.4,39.7 L193.9,40.2 L193.5,40.7 L193.0,41.3 L192.6,41.9 L192.2,42.5 L191.9,43.1 L191.5,43.7 L191.2,44.4 L190.8,45.1 L190.5,45.9 L190.2,46.6 L189.9,47.4 L189.6,48.2 L189.4,49.1 L189.1,50.0 L188.9,50.9 L188.7,51.8 L188.5,52.8 L188.3,53.9 L188.1,55.0 L187.9,56.1 L187.8,57.3 L187.7,58.5 L187.5,59.9 L187.4,61.3 L187.3,62.8 L187.2,64.4 L187.2,66.2 L187.1,68.2 L187.1,70.4 L187.0,73.1 L187.0,76.6 L187.0,85.0 L187.0,93.4 L187.0,96.9 L187.1,99.6 L187.1,101.8 L187.2,103.8 L187.2,105.6 L187.3,107.2 L187.4,108.7 L187.5,110.1 L187.7,111.5 L187.8,112.7 L187.9,113.9 L188.1,115.0 L188.3,116.1 L188.5,117.2 L188.7,118.2 L188.9,119.1 L189.1,120.0 L189.4,120.9 L189.6,121.8 L189.9,122.6 L190.2,123.4 L190.5,124.1 L190.8,124.9 L191.2,125.6 L191.5,126.3 L191.9,126.9 L192.2,127.5 L192.6,128.1 L193.0,128.7 L193.5,129.3 L193.9,129.8 L194.4,130.3 L194.9,130.8 L195.4,131.3 L195.9,131.8 L196.4,132.2 L197.0,132.6 L197.5,133.0 L198.1,133.4 L198.8,133.7 L199.4,134.1 L200.1,134.4 L200.8,134.7 L201.5,135.0 L202.3,135.2 L203.0,135.5 L203.9,135.7 L204.7,135.9 L205.7,136.1 L206.6,136.3 L207.7,136.4 L208.8,136.6 L210.0,136.7 L211.3,136.8 L212.7,136.9 L214.4,136.9 L216.3,137.0 L218.9,137.0 L225.0,137.0 L231.1,137.0 L233.7,137.0 L235.6,136.9 L237.3,136.9 L238.7,136.8 L240.0,136.7 L241.2,136.6 L242.3,136.4 L243.4,136.3 L244.3,136.1 L245.3,135.9 L246.1,135.7 L247.0,135.5 L247.7,135.2 L248.5,135.0 L249.2,134.7 L249.9,134.4 L250.6,134.1 L251.2,133.7 L251.9,133.4 L252.5,133.0 L253.0,132.6 L253.6,132.2 L254.1,131.8 L254.6,131.3 L255.1,130.8 L255.6,130.3 L256.1,129.8 L256.5,129.3 L257.0,128.7 L257.4,128.1 L257.8,127.5 L258.1,126.9 L258.5,126.3 L258.8,125.6 L259.2,124.9 L259.5,124.1 L259.8,123.4 L260.1,122.6 L260.4,121.8 L260.6,120.9 L260.9,120.0 L261.1,119.1 L261.3,118.2 L261.5,117.2 L261.7,116.1 L261.9,115.0 L262.1,113.9 L262.2,112.7 L262.3,111.5 L262.5,110.1 L262.6,108.7 L262.7,107.2 L262.8,105.6 L262.8,103.8 L262.9,101.8 L262.9,99.6 L263.0,96.9 L263.0,93.4 Z" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/><text x="225" y="165" class="lbl" text-anchor="middle">ε = 0.5</text><text x="225" y="181" class="sub" text-anchor="middle">caja redondeada</text><path d="M413.0,85.0 L413.0,83.6 L412.9,82.3 L412.9,80.9 L412.8,79.6 L412.7,78.2 L412.5,76.9 L412.4,75.5 L412.2,74.2 L412.0,72.9 L411.7,71.5 L411.4,70.2 L411.1,68.9 L410.8,67.6 L410.5,66.4 L410.1,65.1 L409.7,63.8 L409.3,62.6 L408.9,61.4 L408.4,60.2 L407.9,59.0 L407.4,57.8 L406.9,56.7 L406.3,55.5 L405.7,54.4 L405.1,53.3 L404.5,52.3 L403.9,51.2 L403.2,50.2 L402.6,49.2 L401.9,48.2 L401.2,47.3 L400.4,46.4 L399.7,45.5 L398.9,44.6 L398.1,43.7 L397.3,42.9 L396.5,42.1 L395.7,41.4 L394.9,40.7 L394.0,40.0 L393.1,39.3 L392.3,38.7 L391.4,38.1 L390.5,37.5 L389.5,37.0 L388.6,36.5 L387.7,36.0 L386.7,35.5 L385.8,35.1 L384.8,34.8 L383.9,34.4 L382.9,34.1 L381.9,33.9 L380.9,33.6 L380.0,33.4 L379.0,33.3 L378.0,33.2 L377.0,33.1 L376.0,33.0 L375.0,33.0 L374.0,33.0 L373.0,33.1 L372.0,33.2 L371.0,33.3 L370.0,33.4 L369.1,33.6 L368.1,33.9 L367.1,34.1 L366.1,34.4 L365.2,34.8 L364.2,35.1 L363.3,35.5 L362.3,36.0 L361.4,36.5 L360.5,37.0 L359.5,37.5 L358.6,38.1 L357.7,38.7 L356.9,39.3 L356.0,40.0 L355.1,40.7 L354.3,41.4 L353.5,42.1 L352.7,42.9 L351.9,43.7 L351.1,44.6 L350.3,45.5 L349.6,46.4 L348.8,47.3 L348.1,48.2 L347.4,49.2 L346.8,50.2 L346.1,51.2 L345.5,52.3 L344.9,53.3 L344.3,54.4 L343.7,55.5 L343.1,56.7 L342.6,57.8 L342.1,59.0 L341.6,60.2 L341.1,61.4 L340.7,62.6 L340.3,63.8 L339.9,65.1 L339.5,66.4 L339.2,67.6 L338.9,68.9 L338.6,70.2 L338.3,71.5 L338.0,72.9 L337.8,74.2 L337.6,75.5 L337.5,76.9 L337.3,78.2 L337.2,79.6 L337.1,80.9 L337.1,82.3 L337.0,83.6 L337.0,85.0 L337.0,86.4 L337.1,87.7 L337.1,89.1 L337.2,90.4 L337.3,91.8 L337.5,93.1 L337.6,94.5 L337.8,95.8 L338.0,97.1 L338.3,98.5 L338.6,99.8 L338.9,101.1 L339.2,102.4 L339.5,103.6 L339.9,104.9 L340.3,106.2 L340.7,107.4 L341.1,108.6 L341.6,109.8 L342.1,111.0 L342.6,112.2 L343.1,113.3 L343.7,114.5 L344.3,115.6 L344.9,116.7 L345.5,117.7 L346.1,118.8 L346.8,119.8 L347.4,120.8 L348.1,121.8 L348.8,122.7 L349.6,123.6 L350.3,124.5 L351.1,125.4 L351.9,126.3 L352.7,127.1 L353.5,127.9 L354.3,128.6 L355.1,129.3 L356.0,130.0 L356.9,130.7 L357.7,131.3 L358.6,131.9 L359.5,132.5 L360.5,133.0 L361.4,133.5 L362.3,134.0 L363.3,134.5 L364.2,134.9 L365.2,135.2 L366.1,135.6 L367.1,135.9 L368.1,136.1 L369.1,136.4 L370.0,136.6 L371.0,136.7 L372.0,136.8 L373.0,136.9 L374.0,137.0 L375.0,137.0 L376.0,137.0 L377.0,136.9 L378.0,136.8 L379.0,136.7 L380.0,136.6 L380.9,136.4 L381.9,136.1 L382.9,135.9 L383.9,135.6 L384.8,135.2 L385.8,134.9 L386.7,134.5 L387.7,134.0 L388.6,133.5 L389.5,133.0 L390.5,132.5 L391.4,131.9 L392.3,131.3 L393.1,130.7 L394.0,130.0 L394.9,129.3 L395.7,128.6 L396.5,127.9 L397.3,127.1 L398.1,126.3 L398.9,125.4 L399.7,124.5 L400.4,123.6 L401.2,122.7 L401.9,121.8 L402.6,120.8 L403.2,119.8 L403.9,118.8 L404.5,117.7 L405.1,116.7 L405.7,115.6 L406.3,114.5 L406.9,113.3 L407.4,112.2 L407.9,111.0 L408.4,109.8 L408.9,108.6 L409.3,107.4 L409.7,106.2 L410.1,104.9 L410.5,103.6 L410.8,102.4 L411.1,101.1 L411.4,99.8 L411.7,98.5 L412.0,97.1 L412.2,95.8 L412.4,94.5 L412.5,93.1 L412.7,91.8 L412.8,90.4 L412.9,89.1 L412.9,87.7 L413.0,86.4 Z" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/><text x="375" y="165" class="lbl" text-anchor="middle">ε = 1.0</text><text x="375" y="181" class="sub" text-anchor="middle">elipse</text><path d="M563.0,85.0 L563.0,84.8 L562.9,84.4 L562.8,83.9 L562.7,83.2 L562.5,82.5 L562.3,81.8 L562.0,81.0 L561.8,80.1 L561.4,79.1 L561.1,78.2 L560.7,77.1 L560.2,76.1 L559.8,75.0 L559.3,73.8 L558.7,72.7 L558.2,71.5 L557.6,70.3 L557.0,69.1 L556.3,67.9 L555.6,66.6 L554.9,65.4 L554.2,64.1 L553.4,62.8 L552.7,61.6 L551.9,60.3 L551.0,59.0 L550.2,57.8 L549.3,56.5 L548.5,55.3 L547.6,54.1 L546.7,52.9 L545.8,51.7 L544.9,50.5 L544.0,49.4 L543.0,48.3 L542.1,47.2 L541.2,46.1 L540.3,45.1 L539.4,44.1 L538.4,43.1 L537.5,42.2 L536.6,41.3 L535.7,40.4 L534.9,39.6 L534.0,38.8 L533.2,38.1 L532.3,37.4 L531.5,36.8 L530.8,36.2 L530.0,35.6 L529.3,35.1 L528.6,34.7 L528.0,34.3 L527.4,34.0 L526.8,33.7 L526.3,33.4 L525.8,33.2 L525.5,33.1 L525.2,33.0 L525.0,33.0 L524.8,33.0 L524.5,33.1 L524.2,33.2 L523.7,33.4 L523.2,33.7 L522.6,34.0 L522.0,34.3 L521.4,34.7 L520.7,35.1 L520.0,35.6 L519.2,36.2 L518.5,36.8 L517.7,37.4 L516.8,38.1 L516.0,38.8 L515.1,39.6 L514.3,40.4 L513.4,41.3 L512.5,42.2 L511.6,43.1 L510.6,44.1 L509.7,45.1 L508.8,46.1 L507.9,47.2 L507.0,48.3 L506.0,49.4 L505.1,50.5 L504.2,51.7 L503.3,52.9 L502.4,54.1 L501.5,55.3 L500.7,56.5 L499.8,57.8 L499.0,59.0 L498.1,60.3 L497.3,61.6 L496.6,62.8 L495.8,64.1 L495.1,65.4 L494.4,66.6 L493.7,67.9 L493.0,69.1 L492.4,70.3 L491.8,71.5 L491.3,72.7 L490.7,73.8 L490.2,75.0 L489.8,76.1 L489.3,77.1 L488.9,78.2 L488.6,79.1 L488.2,80.1 L488.0,81.0 L487.7,81.8 L487.5,82.5 L487.3,83.2 L487.2,83.9 L487.1,84.4 L487.0,84.8 L487.0,85.0 L487.0,85.2 L487.1,85.6 L487.2,86.1 L487.3,86.8 L487.5,87.5 L487.7,88.2 L488.0,89.0 L488.2,89.9 L488.6,90.9 L488.9,91.8 L489.3,92.9 L489.8,93.9 L490.2,95.0 L490.7,96.2 L491.3,97.3 L491.8,98.5 L492.4,99.7 L493.0,100.9 L493.7,102.1 L494.4,103.4 L495.1,104.6 L495.8,105.9 L496.6,107.2 L497.3,108.4 L498.1,109.7 L499.0,111.0 L499.8,112.2 L500.7,113.5 L501.5,114.7 L502.4,115.9 L503.3,117.1 L504.2,118.3 L505.1,119.5 L506.0,120.6 L507.0,121.7 L507.9,122.8 L508.8,123.9 L509.7,124.9 L510.6,125.9 L511.6,126.9 L512.5,127.8 L513.4,128.7 L514.3,129.6 L515.1,130.4 L516.0,131.2 L516.8,131.9 L517.7,132.6 L518.5,133.2 L519.2,133.8 L520.0,134.4 L520.7,134.9 L521.4,135.3 L522.0,135.7 L522.6,136.0 L523.2,136.3 L523.7,136.6 L524.2,136.8 L524.5,136.9 L524.8,137.0 L525.0,137.0 L525.2,137.0 L525.5,136.9 L525.8,136.8 L526.3,136.6 L526.8,136.3 L527.4,136.0 L528.0,135.7 L528.6,135.3 L529.3,134.9 L530.0,134.4 L530.8,133.8 L531.5,133.2 L532.3,132.6 L533.2,131.9 L534.0,131.2 L534.9,130.4 L535.7,129.6 L536.6,128.7 L537.5,127.8 L538.4,126.9 L539.4,125.9 L540.3,124.9 L541.2,123.9 L542.1,122.8 L543.0,121.7 L544.0,120.6 L544.9,119.5 L545.8,118.3 L546.7,117.1 L547.6,115.9 L548.5,114.7 L549.3,113.5 L550.2,112.2 L551.0,111.0 L551.9,109.7 L552.7,108.4 L553.4,107.2 L554.2,105.9 L554.9,104.6 L555.6,103.4 L556.3,102.1 L557.0,100.9 L557.6,99.7 L558.2,98.5 L558.7,97.3 L559.3,96.2 L559.8,95.0 L560.2,93.9 L560.7,92.9 L561.1,91.8 L561.4,90.9 L561.8,89.9 L562.0,89.0 L562.3,88.2 L562.5,87.5 L562.7,86.8 L562.8,86.1 L562.9,85.6 L563.0,85.2 Z" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/><text x="525" y="165" class="lbl" text-anchor="middle">ε = 1.5</text><text x="525" y="181" class="sub" text-anchor="middle">rombo curvo</text><path d="M713.0,85.0 L713.0,84.9 L712.9,84.8 L712.8,84.6 L712.6,84.3 L712.4,83.9 L712.1,83.5 L711.8,83.0 L711.4,82.4 L711.0,81.7 L710.6,81.0 L710.1,80.2 L709.5,79.4 L709.0,78.5 L708.3,77.6 L707.7,76.6 L707.0,75.6 L706.3,74.5 L705.5,73.4 L704.7,72.3 L703.9,71.1 L703.1,69.9 L702.2,68.6 L701.3,67.3 L700.4,66.1 L699.5,64.7 L698.5,63.4 L697.6,62.1 L696.6,60.8 L695.6,59.4 L694.7,58.1 L693.7,56.7 L692.7,55.4 L691.7,54.1 L690.8,52.8 L689.8,51.5 L688.8,50.2 L687.9,49.0 L687.0,47.8 L686.1,46.6 L685.2,45.4 L684.3,44.3 L683.5,43.2 L682.7,42.2 L681.9,41.2 L681.1,40.3 L680.4,39.4 L679.7,38.5 L679.1,37.7 L678.5,37.0 L677.9,36.3 L677.4,35.7 L676.9,35.1 L676.5,34.6 L676.1,34.2 L675.8,33.8 L675.5,33.5 L675.3,33.3 L675.1,33.1 L675.0,33.0 L675.0,33.0 L675.0,33.0 L674.9,33.1 L674.7,33.3 L674.5,33.5 L674.2,33.8 L673.9,34.2 L673.5,34.6 L673.1,35.1 L672.6,35.7 L672.1,36.3 L671.5,37.0 L670.9,37.7 L670.3,38.5 L669.6,39.4 L668.9,40.3 L668.1,41.2 L667.3,42.2 L666.5,43.2 L665.7,44.3 L664.8,45.4 L663.9,46.6 L663.0,47.8 L662.1,49.0 L661.2,50.2 L660.2,51.5 L659.2,52.8 L658.3,54.1 L657.3,55.4 L656.3,56.7 L655.3,58.1 L654.4,59.4 L653.4,60.8 L652.4,62.1 L651.5,63.4 L650.5,64.7 L649.6,66.1 L648.7,67.3 L647.8,68.6 L646.9,69.9 L646.1,71.1 L645.3,72.3 L644.5,73.4 L643.7,74.5 L643.0,75.6 L642.3,76.6 L641.7,77.6 L641.0,78.5 L640.5,79.4 L639.9,80.2 L639.4,81.0 L639.0,81.7 L638.6,82.4 L638.2,83.0 L637.9,83.5 L637.6,83.9 L637.4,84.3 L637.2,84.6 L637.1,84.8 L637.0,84.9 L637.0,85.0 L637.0,85.1 L637.1,85.2 L637.2,85.4 L637.4,85.7 L637.6,86.1 L637.9,86.5 L638.2,87.0 L638.6,87.6 L639.0,88.3 L639.4,89.0 L639.9,89.8 L640.5,90.6 L641.0,91.5 L641.7,92.4 L642.3,93.4 L643.0,94.4 L643.7,95.5 L644.5,96.6 L645.3,97.7 L646.1,98.9 L646.9,100.1 L647.8,101.4 L648.7,102.7 L649.6,103.9 L650.5,105.3 L651.5,106.6 L652.4,107.9 L653.4,109.2 L654.4,110.6 L655.3,111.9 L656.3,113.3 L657.3,114.6 L658.3,115.9 L659.2,117.2 L660.2,118.5 L661.2,119.8 L662.1,121.0 L663.0,122.2 L663.9,123.4 L664.8,124.6 L665.7,125.7 L666.5,126.8 L667.3,127.8 L668.1,128.8 L668.9,129.7 L669.6,130.6 L670.3,131.5 L670.9,132.3 L671.5,133.0 L672.1,133.7 L672.6,134.3 L673.1,134.9 L673.5,135.4 L673.9,135.8 L674.2,136.2 L674.5,136.5 L674.7,136.7 L674.9,136.9 L675.0,137.0 L675.0,137.0 L675.0,137.0 L675.1,136.9 L675.3,136.7 L675.5,136.5 L675.8,136.2 L676.1,135.8 L676.5,135.4 L676.9,134.9 L677.4,134.3 L677.9,133.7 L678.5,133.0 L679.1,132.3 L679.7,131.5 L680.4,130.6 L681.1,129.7 L681.9,128.8 L682.7,127.8 L683.5,126.8 L684.3,125.7 L685.2,124.6 L686.1,123.4 L687.0,122.2 L687.9,121.0 L688.8,119.8 L689.8,118.5 L690.8,117.2 L691.7,115.9 L692.7,114.6 L693.7,113.3 L694.7,111.9 L695.6,110.6 L696.6,109.2 L697.6,107.9 L698.5,106.6 L699.5,105.3 L700.4,103.9 L701.3,102.7 L702.2,101.4 L703.1,100.1 L703.9,98.9 L704.7,97.7 L705.5,96.6 L706.3,95.5 L707.0,94.4 L707.7,93.4 L708.3,92.4 L709.0,91.5 L709.5,90.6 L710.1,89.8 L710.6,89.0 L711.0,88.3 L711.4,87.6 L711.8,87.0 L712.1,86.5 L712.4,86.1 L712.6,85.7 L712.8,85.4 L712.9,85.2 L713.0,85.1 Z" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/><text x="675" y="165" class="lbl" text-anchor="middle">ε = 1.9</text><text x="675" y="181" class="sub" text-anchor="middle">casi rombo</text><path d="M99.0,290.0 L99.0,271.6 L99.0,267.3 L99.0,264.4 L99.0,262.1 L98.9,260.1 L98.9,258.5 L98.9,257.0 L98.8,255.7 L98.8,254.5 L98.8,253.3 L98.7,252.3 L98.6,251.3 L98.6,250.4 L98.5,249.6 L98.4,248.8 L98.4,248.0 L98.3,247.3 L98.2,246.6 L98.1,245.9 L98.0,245.3 L97.9,244.7 L97.8,244.2 L97.6,243.6 L97.5,243.1 L97.4,242.6 L97.3,242.1 L97.1,241.7 L97.0,241.2 L96.8,240.8 L96.6,240.4 L96.5,240.1 L96.3,239.7 L96.1,239.3 L95.9,239.0 L95.7,238.7 L95.5,238.4 L95.2,238.1 L95.0,237.8 L94.8,237.6 L94.5,237.3 L94.2,237.1 L93.9,236.9 L93.6,236.7 L93.3,236.5 L93.0,236.3 L92.6,236.1 L92.3,236.0 L91.9,235.8 L91.5,235.7 L91.0,235.6 L90.5,235.5 L90.0,235.4 L89.4,235.3 L88.8,235.2 L88.0,235.1 L87.2,235.1 L86.2,235.1 L84.9,235.0 L83.0,235.0 L75.0,235.0 L67.0,235.0 L65.1,235.0 L63.8,235.1 L62.8,235.1 L62.0,235.1 L61.2,235.2 L60.6,235.3 L60.0,235.4 L59.5,235.5 L59.0,235.6 L58.5,235.7 L58.1,235.8 L57.7,236.0 L57.4,236.1 L57.0,236.3 L56.7,236.5 L56.4,236.7 L56.1,236.9 L55.8,237.1 L55.5,237.3 L55.2,237.6 L55.0,237.8 L54.8,238.1 L54.5,238.4 L54.3,238.7 L54.1,239.0 L53.9,239.3 L53.7,239.7 L53.5,240.1 L53.4,240.4 L53.2,240.8 L53.0,241.2 L52.9,241.7 L52.7,242.1 L52.6,242.6 L52.5,243.1 L52.4,243.6 L52.2,244.2 L52.1,244.7 L52.0,245.3 L51.9,245.9 L51.8,246.6 L51.7,247.3 L51.6,248.0 L51.6,248.8 L51.5,249.6 L51.4,250.4 L51.4,251.3 L51.3,252.3 L51.2,253.3 L51.2,254.5 L51.2,255.7 L51.1,257.0 L51.1,258.5 L51.1,260.1 L51.0,262.1 L51.0,264.4 L51.0,267.3 L51.0,271.6 L51.0,290.0 L51.0,308.4 L51.0,312.7 L51.0,315.6 L51.0,317.9 L51.1,319.9 L51.1,321.5 L51.1,323.0 L51.2,324.3 L51.2,325.5 L51.2,326.7 L51.3,327.7 L51.4,328.7 L51.4,329.6 L51.5,330.4 L51.6,331.2 L51.6,332.0 L51.7,332.7 L51.8,333.4 L51.9,334.1 L52.0,334.7 L52.1,335.3 L52.2,335.8 L52.4,336.4 L52.5,336.9 L52.6,337.4 L52.7,337.9 L52.9,338.3 L53.0,338.8 L53.2,339.2 L53.4,339.6 L53.5,339.9 L53.7,340.3 L53.9,340.7 L54.1,341.0 L54.3,341.3 L54.5,341.6 L54.8,341.9 L55.0,342.2 L55.2,342.4 L55.5,342.7 L55.8,342.9 L56.1,343.1 L56.4,343.3 L56.7,343.5 L57.0,343.7 L57.4,343.9 L57.7,344.0 L58.1,344.2 L58.5,344.3 L59.0,344.4 L59.5,344.5 L60.0,344.6 L60.6,344.7 L61.2,344.8 L62.0,344.9 L62.8,344.9 L63.8,344.9 L65.1,345.0 L67.0,345.0 L75.0,345.0 L83.0,345.0 L84.9,345.0 L86.2,344.9 L87.2,344.9 L88.0,344.9 L88.8,344.8 L89.4,344.7 L90.0,344.6 L90.5,344.5 L91.0,344.4 L91.5,344.3 L91.9,344.2 L92.3,344.0 L92.6,343.9 L93.0,343.7 L93.3,343.5 L93.6,343.3 L93.9,343.1 L94.2,342.9 L94.5,342.7 L94.8,342.4 L95.0,342.2 L95.2,341.9 L95.5,341.6 L95.7,341.3 L95.9,341.0 L96.1,340.7 L96.3,340.3 L96.5,339.9 L96.6,339.6 L96.8,339.2 L97.0,338.8 L97.1,338.3 L97.3,337.9 L97.4,337.4 L97.5,336.9 L97.6,336.4 L97.8,335.8 L97.9,335.3 L98.0,334.7 L98.1,334.1 L98.2,333.4 L98.3,332.7 L98.4,332.0 L98.4,331.2 L98.5,330.4 L98.6,329.6 L98.6,328.7 L98.7,327.7 L98.8,326.7 L98.8,325.5 L98.8,324.3 L98.9,323.0 L98.9,321.5 L98.9,319.9 L99.0,317.9 L99.0,315.6 L99.0,312.7 L99.0,308.4 Z" fill="#e6f4ea" stroke="#2e8b57" stroke-width="1.6"/><text x="75" y="375" class="lbl" text-anchor="middle">rígida</text><text x="75" y="391" class="sub" text-anchor="middle">sin deformar</text><path d="M249.0,290.0 L243.4,271.6 L242.1,267.3 L241.2,264.4 L240.4,262.1 L239.8,260.1 L239.3,258.5 L238.8,257.0 L238.4,255.7 L238.0,254.5 L237.7,253.3 L237.3,252.3 L237.0,251.3 L236.7,250.4 L236.4,249.6 L236.1,248.8 L235.9,248.0 L235.6,247.3 L235.4,246.6 L235.1,245.9 L234.9,245.3 L234.7,244.7 L234.5,244.2 L234.3,243.6 L234.1,243.1 L233.9,242.6 L233.7,242.1 L233.5,241.7 L233.3,241.2 L233.2,240.8 L233.0,240.4 L232.8,240.1 L232.7,239.7 L232.5,239.3 L232.3,239.0 L232.2,238.7 L232.0,238.4 L231.9,238.1 L231.7,237.8 L231.6,237.6 L231.4,237.3 L231.3,237.1 L231.1,236.9 L231.0,236.7 L230.8,236.5 L230.7,236.3 L230.5,236.1 L230.4,236.0 L230.2,235.8 L230.1,235.7 L229.9,235.6 L229.7,235.5 L229.6,235.4 L229.4,235.3 L229.2,235.2 L228.9,235.1 L228.7,235.1 L228.4,235.1 L228.0,235.0 L227.4,235.0 L225.0,235.0 L222.6,235.0 L222.0,235.0 L221.6,235.1 L221.3,235.1 L221.1,235.1 L220.8,235.2 L220.6,235.3 L220.4,235.4 L220.3,235.5 L220.1,235.6 L219.9,235.7 L219.8,235.8 L219.6,236.0 L219.5,236.1 L219.3,236.3 L219.2,236.5 L219.0,236.7 L218.9,236.9 L218.7,237.1 L218.6,237.3 L218.4,237.6 L218.3,237.8 L218.1,238.1 L218.0,238.4 L217.8,238.7 L217.7,239.0 L217.5,239.3 L217.3,239.7 L217.2,240.1 L217.0,240.4 L216.8,240.8 L216.7,241.2 L216.5,241.7 L216.3,242.1 L216.1,242.6 L215.9,243.1 L215.7,243.6 L215.5,244.2 L215.3,244.7 L215.1,245.3 L214.9,245.9 L214.6,246.6 L214.4,247.3 L214.1,248.0 L213.9,248.8 L213.6,249.6 L213.3,250.4 L213.0,251.3 L212.7,252.3 L212.3,253.3 L212.0,254.5 L211.6,255.7 L211.2,257.0 L210.7,258.5 L210.2,260.1 L209.6,262.1 L208.8,264.4 L207.9,267.3 L206.6,271.6 L201.0,290.0 L195.4,308.4 L194.1,312.7 L193.2,315.6 L192.5,317.9 L192.0,319.9 L191.5,321.5 L191.1,323.0 L190.7,324.3 L190.4,325.5 L190.2,326.7 L189.9,327.7 L189.7,328.7 L189.5,329.6 L189.4,330.4 L189.3,331.2 L189.2,332.0 L189.1,332.7 L189.0,333.4 L189.0,334.1 L188.9,334.7 L188.9,335.3 L189.0,335.8 L189.0,336.4 L189.0,336.9 L189.1,337.4 L189.2,337.9 L189.3,338.3 L189.4,338.8 L189.6,339.2 L189.7,339.6 L189.9,339.9 L190.1,340.3 L190.3,340.7 L190.6,341.0 L190.8,341.3 L191.1,341.6 L191.4,341.9 L191.7,342.2 L192.1,342.4 L192.4,342.7 L192.8,342.9 L193.3,343.1 L193.7,343.3 L194.2,343.5 L194.7,343.7 L195.3,343.9 L195.9,344.0 L196.5,344.2 L197.2,344.3 L197.9,344.4 L198.7,344.5 L199.6,344.6 L200.6,344.7 L201.6,344.8 L202.9,344.9 L204.3,344.9 L206.0,344.9 L208.2,345.0 L211.3,345.0 L225.0,345.0 L238.7,345.0 L241.8,345.0 L244.0,344.9 L245.7,344.9 L247.1,344.9 L248.4,344.8 L249.4,344.7 L250.4,344.6 L251.3,344.5 L252.1,344.4 L252.8,344.3 L253.5,344.2 L254.1,344.0 L254.7,343.9 L255.3,343.7 L255.8,343.5 L256.3,343.3 L256.7,343.1 L257.2,342.9 L257.6,342.7 L257.9,342.4 L258.3,342.2 L258.6,341.9 L258.9,341.6 L259.2,341.3 L259.4,341.0 L259.7,340.7 L259.9,340.3 L260.1,339.9 L260.3,339.6 L260.4,339.2 L260.6,338.8 L260.7,338.3 L260.8,337.9 L260.9,337.4 L261.0,336.9 L261.0,336.4 L261.0,335.8 L261.1,335.3 L261.1,334.7 L261.0,334.1 L261.0,333.4 L260.9,332.7 L260.8,332.0 L260.7,331.2 L260.6,330.4 L260.5,329.6 L260.3,328.7 L260.1,327.7 L259.8,326.7 L259.6,325.5 L259.3,324.3 L258.9,323.0 L258.5,321.5 L258.0,319.9 L257.5,317.9 L256.8,315.6 L255.9,312.7 L254.6,308.4 Z" fill="#e6f4ea" stroke="#2e8b57" stroke-width="1.6"/><text x="225" y="375" class="lbl" text-anchor="middle">ahusamiento (tapering)</text><text x="225" y="391" class="sub" text-anchor="middle">k = −0.7</text><path d="M399.0,290.0 L404.6,271.6 L405.9,267.3 L406.8,264.4 L407.5,262.1 L408.0,260.1 L408.5,258.5 L408.9,257.0 L409.3,255.7 L409.6,254.5 L409.8,253.3 L410.1,252.3 L410.3,251.3 L410.5,250.4 L410.6,249.6 L410.7,248.8 L410.8,248.0 L410.9,247.3 L411.0,246.6 L411.0,245.9 L411.1,245.3 L411.1,244.7 L411.0,244.2 L411.0,243.6 L411.0,243.1 L410.9,242.6 L410.8,242.1 L410.7,241.7 L410.6,241.2 L410.4,240.8 L410.3,240.4 L410.1,240.1 L409.9,239.7 L409.7,239.3 L409.4,239.0 L409.2,238.7 L408.9,238.4 L408.6,238.1 L408.3,237.8 L407.9,237.6 L407.6,237.3 L407.2,237.1 L406.7,236.9 L406.3,236.7 L405.8,236.5 L405.3,236.3 L404.7,236.1 L404.1,236.0 L403.5,235.8 L402.8,235.7 L402.1,235.6 L401.3,235.5 L400.4,235.4 L399.4,235.3 L398.4,235.2 L397.1,235.1 L395.7,235.1 L394.0,235.1 L391.8,235.0 L388.7,235.0 L375.0,235.0 L361.3,235.0 L358.2,235.0 L356.0,235.1 L354.3,235.1 L352.9,235.1 L351.6,235.2 L350.6,235.3 L349.6,235.4 L348.7,235.5 L347.9,235.6 L347.2,235.7 L346.5,235.8 L345.9,236.0 L345.3,236.1 L344.7,236.3 L344.2,236.5 L343.7,236.7 L343.3,236.9 L342.8,237.1 L342.4,237.3 L342.1,237.6 L341.7,237.8 L341.4,238.1 L341.1,238.4 L340.8,238.7 L340.6,239.0 L340.3,239.3 L340.1,239.7 L339.9,240.1 L339.7,240.4 L339.6,240.8 L339.4,241.2 L339.3,241.7 L339.2,242.1 L339.1,242.6 L339.0,243.1 L339.0,243.6 L339.0,244.2 L338.9,244.7 L338.9,245.3 L339.0,245.9 L339.0,246.6 L339.1,247.3 L339.2,248.0 L339.3,248.8 L339.4,249.6 L339.5,250.4 L339.7,251.3 L339.9,252.3 L340.2,253.3 L340.4,254.5 L340.7,255.7 L341.1,257.0 L341.5,258.5 L342.0,260.1 L342.5,262.1 L343.2,264.4 L344.1,267.3 L345.4,271.6 L351.0,290.0 L356.6,308.4 L357.9,312.7 L358.8,315.6 L359.6,317.9 L360.2,319.9 L360.7,321.5 L361.2,323.0 L361.6,324.3 L362.0,325.5 L362.3,326.7 L362.7,327.7 L363.0,328.7 L363.3,329.6 L363.6,330.4 L363.9,331.2 L364.1,332.0 L364.4,332.7 L364.6,333.4 L364.9,334.1 L365.1,334.7 L365.3,335.3 L365.5,335.8 L365.7,336.4 L365.9,336.9 L366.1,337.4 L366.3,337.9 L366.5,338.3 L366.7,338.8 L366.8,339.2 L367.0,339.6 L367.2,339.9 L367.3,340.3 L367.5,340.7 L367.7,341.0 L367.8,341.3 L368.0,341.6 L368.1,341.9 L368.3,342.2 L368.4,342.4 L368.6,342.7 L368.7,342.9 L368.9,343.1 L369.0,343.3 L369.2,343.5 L369.3,343.7 L369.5,343.9 L369.6,344.0 L369.8,344.2 L369.9,344.3 L370.1,344.4 L370.3,344.5 L370.4,344.6 L370.6,344.7 L370.8,344.8 L371.1,344.9 L371.3,344.9 L371.6,344.9 L372.0,345.0 L372.6,345.0 L375.0,345.0 L377.4,345.0 L378.0,345.0 L378.4,344.9 L378.7,344.9 L378.9,344.9 L379.2,344.8 L379.4,344.7 L379.6,344.6 L379.7,344.5 L379.9,344.4 L380.1,344.3 L380.2,344.2 L380.4,344.0 L380.5,343.9 L380.7,343.7 L380.8,343.5 L381.0,343.3 L381.1,343.1 L381.3,342.9 L381.4,342.7 L381.6,342.4 L381.7,342.2 L381.9,341.9 L382.0,341.6 L382.2,341.3 L382.3,341.0 L382.5,340.7 L382.7,340.3 L382.8,339.9 L383.0,339.6 L383.2,339.2 L383.3,338.8 L383.5,338.3 L383.7,337.9 L383.9,337.4 L384.1,336.9 L384.3,336.4 L384.5,335.8 L384.7,335.3 L384.9,334.7 L385.1,334.1 L385.4,333.4 L385.6,332.7 L385.9,332.0 L386.1,331.2 L386.4,330.4 L386.7,329.6 L387.0,328.7 L387.3,327.7 L387.7,326.7 L388.0,325.5 L388.4,324.3 L388.8,323.0 L389.3,321.5 L389.8,319.9 L390.4,317.9 L391.2,315.6 L392.1,312.7 L393.4,308.4 Z" fill="#e6f4ea" stroke="#2e8b57" stroke-width="1.6"/><text x="375" y="375" class="lbl" text-anchor="middle">ahusamiento (tapering)</text><text x="375" y="391" class="sub" text-anchor="middle">k = +0.7</text><path d="M537.0,290.0 L538.7,279.1 L539.5,276.7 L540.2,275.1 L540.8,273.8 L541.3,272.8 L541.8,271.9 L542.2,271.1 L542.6,270.4 L543.0,269.8 L543.3,269.2 L543.6,268.7 L543.9,268.2 L544.2,267.7 L544.5,267.2 L544.7,266.8 L545.0,266.4 L545.2,266.0 L545.4,265.6 L545.6,265.3 L545.8,264.9 L546.0,264.6 L546.1,264.2 L546.3,263.9 L546.4,263.6 L546.5,263.3 L546.6,263.0 L546.7,262.7 L546.8,262.4 L546.9,262.1 L547.0,261.8 L547.1,261.5 L547.1,261.2 L547.2,260.9 L547.2,260.6 L547.2,260.3 L547.2,260.0 L547.2,259.7 L547.2,259.4 L547.2,259.1 L547.1,258.8 L547.1,258.5 L547.0,258.2 L546.9,257.9 L546.8,257.6 L546.7,257.2 L546.6,256.9 L546.5,256.5 L546.3,256.1 L546.1,255.7 L545.9,255.3 L545.7,254.9 L545.4,254.4 L545.1,253.9 L544.7,253.4 L544.3,252.8 L543.9,252.1 L543.3,251.3 L542.5,250.3 L541.4,248.8 L536.5,242.4 L531.6,236.0 L530.4,234.5 L529.6,233.5 L529.0,232.8 L528.4,232.2 L527.9,231.6 L527.5,231.2 L527.0,230.8 L526.6,230.4 L526.2,230.1 L525.8,229.9 L525.4,229.6 L525.0,229.4 L524.6,229.3 L524.2,229.1 L523.8,229.0 L523.4,228.9 L523.0,228.9 L522.6,228.8 L522.2,228.8 L521.8,228.8 L521.4,228.9 L521.0,228.9 L520.5,229.0 L520.1,229.1 L519.6,229.2 L519.1,229.4 L518.7,229.6 L518.2,229.8 L517.7,230.0 L517.2,230.2 L516.6,230.5 L516.1,230.8 L515.6,231.1 L515.0,231.5 L514.4,231.9 L513.8,232.3 L513.2,232.7 L512.6,233.2 L512.0,233.8 L511.3,234.3 L510.6,234.9 L510.0,235.6 L509.2,236.3 L508.5,237.1 L507.7,237.9 L507.0,238.8 L506.1,239.8 L505.3,240.8 L504.4,241.9 L503.5,243.2 L502.5,244.6 L501.5,246.2 L500.4,247.9 L499.2,249.9 L498.0,252.3 L496.6,255.2 L494.9,259.0 L492.9,264.6 L489.0,290.0 L492.9,315.4 L494.9,321.0 L496.6,324.8 L498.0,327.7 L499.2,330.1 L500.4,332.1 L501.5,333.8 L502.5,335.4 L503.5,336.8 L504.4,338.1 L505.3,339.2 L506.1,340.2 L507.0,341.2 L507.7,342.1 L508.5,342.9 L509.2,343.7 L510.0,344.4 L510.6,345.1 L511.3,345.7 L512.0,346.2 L512.6,346.8 L513.2,347.3 L513.8,347.7 L514.4,348.1 L515.0,348.5 L515.6,348.9 L516.1,349.2 L516.6,349.5 L517.2,349.8 L517.7,350.0 L518.2,350.2 L518.7,350.4 L519.1,350.6 L519.6,350.8 L520.1,350.9 L520.5,351.0 L521.0,351.1 L521.4,351.1 L521.8,351.2 L522.2,351.2 L522.6,351.2 L523.0,351.1 L523.4,351.1 L523.8,351.0 L524.2,350.9 L524.6,350.7 L525.0,350.6 L525.4,350.4 L525.8,350.1 L526.2,349.9 L526.6,349.6 L527.0,349.2 L527.5,348.8 L527.9,348.4 L528.4,347.8 L529.0,347.2 L529.6,346.5 L530.4,345.5 L531.6,344.0 L536.5,337.6 L541.4,331.2 L542.5,329.7 L543.3,328.7 L543.9,327.9 L544.3,327.2 L544.7,326.6 L545.1,326.1 L545.4,325.6 L545.7,325.1 L545.9,324.7 L546.1,324.3 L546.3,323.9 L546.5,323.5 L546.6,323.1 L546.7,322.8 L546.8,322.4 L546.9,322.1 L547.0,321.8 L547.1,321.5 L547.1,321.2 L547.2,320.9 L547.2,320.6 L547.2,320.3 L547.2,320.0 L547.2,319.7 L547.2,319.4 L547.2,319.1 L547.1,318.8 L547.1,318.5 L547.0,318.2 L546.9,317.9 L546.8,317.6 L546.7,317.3 L546.6,317.0 L546.5,316.7 L546.4,316.4 L546.3,316.1 L546.1,315.8 L546.0,315.4 L545.8,315.1 L545.6,314.7 L545.4,314.4 L545.2,314.0 L545.0,313.6 L544.7,313.2 L544.5,312.8 L544.2,312.3 L543.9,311.8 L543.6,311.3 L543.3,310.8 L543.0,310.2 L542.6,309.6 L542.2,308.9 L541.8,308.1 L541.3,307.2 L540.8,306.2 L540.2,304.9 L539.5,303.3 L538.7,300.9 Z" fill="#e6f4ea" stroke="#2e8b57" stroke-width="1.6"/><text x="525" y="375" class="lbl" text-anchor="middle">flexión (bending)</text><text x="525" y="391" class="sub" text-anchor="middle">curvatura k = 1/60</text><path d="M699.0,290.0 L696.2,278.2 L696.2,275.2 L696.3,273.0 L696.5,271.4 L696.7,269.9 L697.0,268.7 L697.2,267.6 L697.5,266.6 L697.7,265.7 L698.0,264.8 L698.2,264.0 L698.5,263.3 L698.7,262.6 L698.9,261.9 L699.2,261.3 L699.4,260.7 L699.6,260.2 L699.9,259.6 L700.1,259.1 L700.3,258.6 L700.5,258.2 L700.7,257.7 L700.9,257.3 L701.0,256.9 L701.2,256.5 L701.4,256.1 L701.6,255.7 L701.7,255.3 L701.9,255.0 L702.0,254.7 L702.2,254.3 L702.3,254.0 L702.4,253.7 L702.6,253.4 L702.7,253.1 L702.8,252.8 L702.9,252.6 L703.0,252.3 L703.1,252.1 L703.1,251.8 L703.2,251.5 L703.3,251.3 L703.3,251.1 L703.3,250.8 L703.4,250.6 L703.4,250.4 L703.4,250.1 L703.4,249.9 L703.4,249.7 L703.4,249.5 L703.3,249.2 L703.3,249.0 L703.2,248.7 L703.1,248.5 L703.0,248.2 L702.9,247.9 L702.7,247.5 L702.4,247.1 L702.0,246.4 L700.3,243.7 L698.5,241.0 L698.1,240.4 L697.8,240.0 L697.6,239.7 L697.3,239.4 L697.1,239.2 L696.9,239.0 L696.7,238.8 L696.5,238.7 L696.2,238.6 L696.0,238.5 L695.8,238.4 L695.5,238.4 L695.3,238.3 L695.0,238.3 L694.8,238.2 L694.5,238.2 L694.2,238.2 L693.9,238.2 L693.6,238.2 L693.3,238.3 L692.9,238.3 L692.6,238.4 L692.2,238.4 L691.8,238.5 L691.4,238.6 L691.0,238.7 L690.6,238.8 L690.2,238.9 L689.7,239.1 L689.2,239.2 L688.7,239.4 L688.2,239.6 L687.7,239.8 L687.1,240.1 L686.6,240.3 L686.0,240.6 L685.4,240.9 L684.7,241.2 L684.1,241.5 L683.4,241.9 L682.7,242.3 L681.9,242.7 L681.1,243.2 L680.3,243.7 L679.5,244.3 L678.6,244.9 L677.6,245.6 L676.6,246.3 L675.6,247.2 L674.5,248.1 L673.3,249.1 L672.0,250.3 L670.6,251.7 L669.1,253.2 L667.4,255.1 L665.4,257.5 L663.1,260.7 L660.0,265.6 L651.0,290.0 L650.8,317.6 L652.2,324.1 L653.5,328.5 L654.6,332.0 L655.7,334.8 L656.8,337.3 L657.8,339.4 L658.8,341.3 L659.7,343.0 L660.6,344.6 L661.5,346.0 L662.4,347.3 L663.2,348.5 L664.1,349.6 L664.9,350.6 L665.7,351.6 L666.4,352.5 L667.2,353.3 L667.9,354.0 L668.7,354.7 L669.4,355.4 L670.1,356.0 L670.7,356.5 L671.4,357.1 L672.1,357.5 L672.7,357.9 L673.3,358.3 L674.0,358.7 L674.6,359.0 L675.2,359.3 L675.8,359.5 L676.4,359.7 L676.9,359.9 L677.5,360.0 L678.0,360.1 L678.6,360.2 L679.1,360.2 L679.7,360.2 L680.2,360.2 L680.7,360.1 L681.2,360.0 L681.7,359.9 L682.2,359.7 L682.7,359.5 L683.2,359.2 L683.7,358.9 L684.2,358.6 L684.8,358.2 L685.3,357.8 L685.8,357.3 L686.4,356.7 L686.9,356.1 L687.5,355.4 L688.2,354.6 L688.9,353.7 L689.6,352.6 L690.6,351.3 L691.7,349.6 L693.3,347.1 L700.3,336.3 L707.2,325.4 L708.8,322.9 L709.9,321.2 L710.8,319.8 L711.5,318.7 L712.1,317.7 L712.6,316.8 L713.0,316.0 L713.4,315.3 L713.8,314.7 L714.1,314.0 L714.4,313.5 L714.7,312.9 L715.0,312.4 L715.2,311.9 L715.4,311.5 L715.6,311.0 L715.7,310.6 L715.9,310.2 L716.0,309.9 L716.1,309.5 L716.2,309.2 L716.3,308.9 L716.4,308.6 L716.5,308.3 L716.5,308.0 L716.5,307.7 L716.6,307.5 L716.6,307.2 L716.5,307.0 L716.5,306.8 L716.5,306.6 L716.4,306.4 L716.4,306.2 L716.3,306.0 L716.2,305.8 L716.1,305.6 L716.0,305.4 L715.8,305.3 L715.7,305.1 L715.5,304.9 L715.3,304.8 L715.1,304.6 L714.9,304.5 L714.6,304.3 L714.3,304.2 L714.0,304.0 L713.7,303.8 L713.3,303.6 L712.9,303.4 L712.5,303.2 L712.0,303.0 L711.4,302.7 L710.8,302.4 L710.1,302.0 L709.3,301.5 L708.3,300.9 L707.0,300.1 L705.3,298.6 Z" fill="#e6f4ea" stroke="#2e8b57" stroke-width="1.6"/><text x="675" y="375" class="lbl" text-anchor="middle">ambas</text><text x="675" y="391" class="sub" text-anchor="middle">ahusamiento + flexión</text></svg>
+<figcaption><b>Figura 1.</b> Formas de superquadrics, dibujadas con sus ecuaciones reales (corte 2D). (a) Al cambiar el exponente ε, la misma ecuación pasa de caja a elipse y a rombo. (b) La versión deformable de SuperFlex agrega ahusamiento (el objeto se estrecha hacia un extremo) y flexión (el eje del objeto se curva en un arco).</figcaption>
+</figure>
+
+<h3>3.3 Superquadrics deformables (SuperFlex)</h3>
+<p>SuperFlex (Tavernini et al., ECCV 2026) agrega dos deformaciones a cada primitiva. Un punto en el sistema canónico se transforma así:</p>
+<div class="eq">x = R · B<sub>z</sub>( B<sub>x</sub>( B<sub>y</sub>( T(x<sub>can</sub>) ) ) ) + t</div>
+<ul>
+  <li><b>T, ahusamiento (tapering)</b>: 2 parámetros (k<sub>x</sub>, k<sub>y</sub>), entre −1 y 1. La sección se hace más ancha o más angosta a lo largo del eje z.</li>
+  <li><b>B, flexión (bending)</b>: por cada eje (z, x, y) una curvatura k (1/m) y un ángulo de dirección a (rad). Son 6 parámetros. El eje del objeto se curva en un arco de radio 1/k.</li>
+  <li><b>R y t</b>: rotación y posición, como en la versión rígida.</li>
+  <li>Total: 11 + 2 + 6 = <b>19 parámetros</b>. Con ahusamiento y curvatura en cero, la forma es igual a la rígida. Por eso el mismo código y la misma red sirven para las dos variantes.</li>
+</ul>
+
+<h3>3.4 Percepción con una cámara RGB-D</h3>
+<ul>
+  <li><b>Cámara RGB-D (Intel RealSense D435)</b>: da una imagen de color y una de profundidad de 640 × 480 a 30 fps. Con la profundidad y los parámetros internos de la cámara (intrínsecos), cada píxel se convierte en un punto 3D.</li>
+  <li><b>RANSAC del plano de la mesa</b>: prueba muchos planos con puntos al azar y elige el que tiene más puntos cerca. Lo que está encima del plano son los objetos.</li>
+  <li><b>FastSAM</b>: una red de segmentación rápida (basada en YOLOv8) que entrega máscaras de todos los objetos de la imagen. Se usa la versión <code>FastSAM-x</code>.</li>
+  <li><b>Nube parcial</b>: los puntos 3D de un solo objeto. Solo cubre la cara visible.</li>
+</ul>
+
+<h3>3.5 Transformers y atención</h3>
+<ul>
+  <li><b>Token</b>: un vector que representa una parte de la entrada (un parche de imagen, una acción, el estado del robot).</li>
+  <li><b>Auto-atención (self-attention)</b>: cada token mira a todos los demás tokens del mismo grupo y mezcla su información.</li>
+  <li><b>Atención cruzada (cross-attention)</b>: los tokens de un grupo (las acciones) miran a los de otro grupo (las observaciones). Así las acciones se «condicionan» con lo que ve el robot.</li>
+  <li><b>ViT y DINOv2</b>: un Vision Transformer corta la imagen en parches de 14 × 14 píxeles y produce un token por parche. DINOv2 (Meta) es un ViT entrenado sin etiquetas con millones de imágenes; sus tokens describen bien la forma y la posición de las cosas.</li>
+  <li><b>FiLM (Feature-wise Linear Modulation)</b>: una señal externa produce una escala y un desplazamiento que modifican cada canal: y = x · (1 + escala) + desplazamiento.</li>
+</ul>
+
+<h3>3.6 Políticas de difusión</h3>
+<ul>
+  <li><b>Idea.</b> Se entrena una red para quitar ruido. En el entrenamiento se toma una secuencia de acciones correcta, se le suma ruido aleatorio y la red aprende a predecir ese ruido. Al usarla, se parte de ruido puro y se quita ruido varias veces hasta obtener acciones limpias.</li>
+  <li><b>Ventaja.</b> Puede representar varias soluciones válidas (por ejemplo, agarrar por la izquierda o por la derecha) sin promediarlas en una solución mala.</li>
+  <li><b>DDPM y DDIM.</b> DDPM es el proceso original (aquí 50 pasos de ruido). DDIM es una forma más rápida de muestrear (aquí 16 pasos).</li>
+  <li><b>Fragmentos de acción (action chunking).</b> La política predice 64 acciones seguidas de una vez. Esto da movimientos más suaves y menos llamadas a la red.</li>
+</ul>
+
+<h3>3.7 Inyección con capas que empiezan en cero</h3>
+<p>PointVLA (Li et al., IEEE RA-L 2026) agrega nubes de puntos a un VLA ya entrenado sin volver a entrenarlo. Usa una rama lateral cuyas salidas pasan por capas lineales con pesos iniciales en <b>cero</b>. Al inicio la rama no cambia nada: el modelo es exactamente el modelo base. Durante el entrenamiento, la rama aprende poco a poco a sumar la información nueva. ControlNet usa la misma idea en generación de imágenes. DSQVLA hace lo mismo con superquadrics en lugar de nubes de puntos.</p>
+
+<h3>3.8 Entrenamiento y calibración</h3>
+<ul>
+  <li><b>Aprendizaje por imitación</b>: la política copia demostraciones (de teleoperación o de un programa en simulación).</li>
+  <li><b>DPPO (Diffusion Policy Policy Optimization)</b>: ajuste con aprendizaje por refuerzo para políticas de difusión; el robot prueba en simulación y se premia el éxito.</li>
+  <li><b>Calibración mano-ojo (hand-eye)</b>: encontrar la posición exacta de cada cámara respecto al robot. La cámara fija necesita la pose «cámara respecto a la base» (eye-to-hand). La cámara de muñeca necesita la pose «cámara respecto a la brida» (eye-in-hand). Sin esto, la simulación no puede copiar la cámara real y las superquadrics no se pueden expresar en el sistema del robot.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="arquitectura">4. Arquitectura actual del VLA</h2>
+
+<p>El código está en <code>dsqvla/</code> (3,828 líneas de Python sin contar pruebas). Tiene cuatro paquetes:</p>
+<table>
+<tr><th>Paquete</th><th>Archivos principales</th><th>Qué hace</th><th>Estado</th></tr>
+<tr><td><code>planner/</code></td><td><code>dsqvla_planner.py</code></td><td>Cliente del VLM: divide la tarea, pide la caja del objeto y revisa si el paso terminó.</td><td><span class="tag t-ok">corre en vivo</span></td></tr>
+<tr><td><code>decomposition/</code></td><td><code>camera.py</code>, <code>bgrem_utils.py</code>, <code>fastsam_utils.py</code>, <code>superflex_utils.py</code>, <code>superflex/</code>, <code>deformable_sq.py</code>, <code>sq_records.py</code></td><td>Cámara, mesa, segmentación, nube por objeto y superquadrics (SuperFlex copiado y limpiado, licencia MIT).</td><td><span class="tag t-ok">corre en vivo</span></td></tr>
+<tr><td>raíz</td><td><code>inference.py</code>, <code>grounding.py</code></td><td>Lazo principal por cuadro; une la caja del VLM con la máscara de FastSAM.</td><td><span class="tag t-ok">corre en vivo</span></td></tr>
+<tr><td><code>policy/</code></td><td><code>obs_encoder.py</code>, <code>action_expert.py</code>, <code>sq_injector.py</code>, <code>sq_features.py</code>, <code>diffusion_policy.py</code>, <code>build.py</code></td><td>Política de difusión con el inyector de superquadrics.</td><td><span class="tag t-part">construida, sin entrenar y sin conectar</span></td></tr>
+</table>
+
+<h3>4.1 Vista general: planificador + política</h3>
+<div class="legend"><span class="lg-frozen">preentrenado y congelado</span><span class="lg-train">se entrena</span><span class="lg-inj">rama de superquadrics (nuevo)</span><span class="lg-ext">falta o no conectado</span></div>
+<figure>
+<svg viewBox="0 0 1000 640" class="fig" role="img" aria-label="Arquitectura completa de DSQVLA">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a8f99"/></marker>
+    <marker id="argr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e8b57"/></marker>
+  </defs>
+  <!-- region labels -->
+  <rect x="190" y="12" width="560" height="118" rx="10" fill="none" stroke="#c8ccd6" stroke-dasharray="3 3"/>
+  <text x="200" y="30" class="hdr">NIVEL ALTO · Planificador (planner/)</text>
+  <rect x="190" y="150" width="800" height="160" rx="10" fill="none" stroke="#c8ccd6" stroke-dasharray="3 3"/>
+  <text x="620" y="168" class="hdr">PERCEPCIÓN (decomposition/ + grounding.py)</text>
+  <rect x="10" y="332" width="980" height="296" rx="10" fill="none" stroke="#8a8f99" stroke-width="1.4" stroke-dasharray="7 5"/>
+  <text x="20" y="352" class="hdr">NIVEL BAJO · Política de difusión (policy/) — construida y probada, aún no entrenada ni conectada al lazo en vivo</text>
+
+  <!-- inputs -->
+  <rect x="14" y="40" width="160" height="56" rx="6" fill="#f1f2f4" stroke="#8a8f99"/>
+  <text x="94" y="62" class="lbl" text-anchor="middle">Instrucción</text>
+  <text x="94" y="80" class="sub" text-anchor="middle">«pon el cubo morado</text>
+  <text x="94" y="92" class="sub" text-anchor="middle">sobre el cian»</text>
+  <rect x="14" y="196" width="160" height="70" rx="6" fill="#f1f2f4" stroke="#8a8f99"/>
+  <text x="94" y="218" class="lbl" text-anchor="middle">Cámara fija D435</text>
+  <text x="94" y="236" class="sub" text-anchor="middle">RGB + profundidad</text>
+  <text x="94" y="250" class="sub" text-anchor="middle">640 × 480, 30 fps</text>
+
+  <!-- VLM -->
+  <rect x="300" y="42" width="330" height="76" rx="8" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/>
+  <text x="465" y="62" class="lbl" text-anchor="middle">VLM Qwen3-VL-4B-Instruct (vLLM, sin ajustar)</text>
+  <text x="465" y="80" class="sub" text-anchor="middle">decompose(): tarea → pasos {paso, objetivo}</text>
+  <text x="465" y="94" class="sub" text-anchor="middle">locate(): objetivo → caja [x1, y1, x2, y2]</text>
+  <text x="465" y="108" class="sub" text-anchor="middle">is_done(antes, ahora): True / False / Unknown</text>
+  <line x1="174" y1="68" x2="298" y2="68" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <path d="M120,196 L120,140 L330,140 L330,120" fill="none" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="200" y="136" class="tiny">imagen RGB</text>
+  <!-- done loop -->
+  <path d="M630,80 L700,80" fill="none" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="700" y="56" width="40" height="48" rx="4" fill="#fff" stroke="#8a8f99"/>
+  <text x="720" y="76" class="tiny" text-anchor="middle">paso</text>
+  <text x="720" y="88" class="tiny" text-anchor="middle">sig.</text>
+  <text x="760" y="60" class="tiny">revisa cada 2 s;</text>
+  <text x="760" y="72" class="tiny">si «True», pasa</text>
+  <text x="760" y="84" class="tiny">al siguiente paso</text>
+
+  <!-- perception chain -->
+  <rect x="200" y="186" width="120" height="50" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="260" y="206" class="lbl" text-anchor="middle">Plano de mesa</text>
+  <text x="260" y="222" class="sub" text-anchor="middle">RANSAC + filtros</text>
+  <rect x="200" y="246" width="120" height="50" rx="6" fill="#e8f0fb" stroke="#3b6fb6"/>
+  <text x="260" y="266" class="lbl" text-anchor="middle">FastSAM-x</text>
+  <text x="260" y="282" class="sub" text-anchor="middle">máscaras</text>
+  <line x1="174" y1="222" x2="198" y2="212" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <line x1="174" y1="244" x2="198" y2="268" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+
+  <rect x="350" y="216" width="130" height="60" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="415" y="236" class="lbl" text-anchor="middle">Grounding</text>
+  <text x="415" y="252" class="sub" text-anchor="middle">caja → 1 instancia</text>
+  <text x="415" y="266" class="sub" text-anchor="middle">(IoU, margen 0.05)</text>
+  <line x1="320" y1="211" x2="348" y2="236" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <line x1="320" y1="271" x2="348" y2="256" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <path d="M500,118 L500,140 L415,140 L415,214" fill="none" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="420" y="134" class="tiny">caja del objetivo</text>
+
+  <rect x="510" y="216" width="120" height="60" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="570" y="236" class="lbl" text-anchor="middle">Nube parcial</text>
+  <text x="570" y="252" class="sub" text-anchor="middle">del objeto (m)</text>
+  <text x="570" y="266" class="sub" text-anchor="middle">≥ 512 puntos</text>
+  <line x1="480" y1="246" x2="508" y2="246" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+
+  <rect x="660" y="208" width="140" height="76" rx="8" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/>
+  <text x="730" y="228" class="lbl" text-anchor="middle">SuperFlex</text>
+  <text x="730" y="244" class="sub" text-anchor="middle">4096 puntos → ≤ 16</text>
+  <text x="730" y="258" class="sub" text-anchor="middle">superquadrics</text>
+  <text x="730" y="272" class="sub" text-anchor="middle">(robust = deformable)</text>
+  <line x1="630" y1="246" x2="658" y2="246" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+
+  <rect x="830" y="208" width="150" height="76" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="905" y="228" class="lbl" text-anchor="middle">Registros SQ</text>
+  <text x="905" y="244" class="sub" text-anchor="middle">20 campos por</text>
+  <text x="905" y="258" class="sub" text-anchor="middle">primitiva + id</text>
+  <text x="905" y="272" class="sub" text-anchor="middle">(sq_records.py)</text>
+  <line x1="800" y1="246" x2="828" y2="246" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+
+  <!-- policy -->
+  <rect x="24" y="372" width="200" height="56" rx="6" fill="#f1f2f4" stroke="#8a8f99" stroke-dasharray="5 4"/>
+  <text x="124" y="392" class="lbl" text-anchor="middle">Imagen fija 518 × 518</text>
+  <text x="124" y="408" class="sub" text-anchor="middle">+ máscara del objetivo</text>
+  <text x="124" y="421" class="sub" text-anchor="middle">(falta el adaptador vivo)</text>
+  <rect x="24" y="440" width="200" height="40" rx="6" fill="#f1f2f4" stroke="#8a8f99" stroke-dasharray="5 4"/>
+  <text x="124" y="458" class="lbl" text-anchor="middle">Estado del robot (8)</text>
+  <text x="124" y="472" class="sub" text-anchor="middle">7 articulaciones + pinza</text>
+  <path d="M415,276 L415,320 L124,320 L124,370" fill="none" stroke="#8a8f99" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arg)"/>
+  <text x="250" y="315" class="tiny">máscara del objetivo (sin conectar)</text>
+
+  <rect x="260" y="380" width="170" height="92" rx="8" fill="#fdeee0" stroke="#c76a12" stroke-width="1.6"/>
+  <text x="345" y="400" class="lbl" text-anchor="middle">Codificador de</text>
+  <text x="345" y="414" class="lbl" text-anchor="middle">observación</text>
+  <text x="345" y="432" class="sub" text-anchor="middle">DINOv2 ViT-B/14 (congelado)</text>
+  <text x="345" y="446" class="sub" text-anchor="middle">+ codificador de máscara</text>
+  <text x="345" y="460" class="sub" text-anchor="middle">+ proyección de estado</text>
+  <line x1="224" y1="400" x2="258" y2="410" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <line x1="224" y1="460" x2="258" y2="448" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+
+  <rect x="480" y="372" width="250" height="108" rx="8" fill="#fdeee0" stroke="#c76a12" stroke-width="1.6"/>
+  <text x="605" y="392" class="lbl" text-anchor="middle">Experto de acción (difusión)</text>
+  <g>
+    <rect x="492" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/><rect x="510" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/>
+    <rect x="528" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/><rect x="546" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/>
+    <rect x="564" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/><rect x="582" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/>
+    <rect x="600" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/><rect x="618" y="402" width="16" height="40" fill="#fff" stroke="#c76a12"/>
+    <rect x="636" y="402" width="16" height="40" fill="#e6f4ea" stroke="#2e8b57"/><rect x="654" y="402" width="16" height="40" fill="#e6f4ea" stroke="#2e8b57"/>
+    <rect x="672" y="402" width="16" height="40" fill="#e6f4ea" stroke="#2e8b57"/><rect x="690" y="402" width="16" height="40" fill="#e6f4ea" stroke="#2e8b57"/>
+  </g>
+  <text x="605" y="458" class="sub" text-anchor="middle">12 bloques RDT, ancho 1024, 8 cabezas</text>
+  <text x="605" y="472" class="sub" text-anchor="middle">bloques 9–12: inyección (valor provisional)</text>
+  <line x1="430" y1="426" x2="478" y2="426" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <text x="454" y="416" class="tiny" text-anchor="middle">1370</text>
+  <text x="454" y="442" class="tiny" text-anchor="middle">tokens</text>
+
+  <!-- injector -->
+  <rect x="770" y="372" width="200" height="56" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="870" y="392" class="lbl" text-anchor="middle">Rasgos SQ (sq_features)</text>
+  <text x="870" y="408" class="sub" text-anchor="middle">16 primitivas × 22 rasgos</text>
+  <text x="870" y="421" class="sub" text-anchor="middle">+ máscara de válidas</text>
+  <path d="M905,284 L905,370" fill="none" stroke="#8a8f99" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arg)"/>
+  <text x="912" y="324" class="tiny">sin conectar</text>
+  <rect x="770" y="500" width="200" height="70" rx="8" fill="#e6f4ea" stroke="#2e8b57" stroke-width="1.6"/>
+  <text x="870" y="520" class="lbl" text-anchor="middle">Inyector de superquadrics</text>
+  <text x="870" y="536" class="sub" text-anchor="middle">MLP + max-pool → FiLM</text>
+  <text x="870" y="550" class="sub" text-anchor="middle">salidas iniciadas en cero</text>
+  <text x="870" y="563" class="sub" text-anchor="middle">(idea de PointVLA)</text>
+  <line x1="870" y1="428" x2="870" y2="498" stroke="#2e8b57" stroke-width="1.4" marker-end="url(#argr)"/>
+  <path d="M770,520 L750,520 L750,422 L710,422" fill="none" stroke="#2e8b57" stroke-width="1.4" marker-end="url(#argr)"/>
+  <text x="756" y="494" class="tiny" style="fill:#2e8b57">suma tras 9–12</text>
+
+  <!-- sampling and output -->
+  <rect x="480" y="510" width="170" height="56" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="565" y="530" class="lbl" text-anchor="middle">Muestreo DDIM</text>
+  <text x="565" y="546" class="sub" text-anchor="middle">16 pasos de quitar ruido</text>
+  <text x="565" y="559" class="sub" text-anchor="middle">desde ruido puro</text>
+  <line x1="565" y1="480" x2="565" y2="508" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="260" y="510" width="170" height="56" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="345" y="530" class="lbl" text-anchor="middle">Fragmento de acciones</text>
+  <text x="345" y="546" class="sub" text-anchor="middle">64 × 8 (7 metas de</text>
+  <text x="345" y="559" class="sub" text-anchor="middle">articulación + pinza)</text>
+  <line x1="480" y1="538" x2="432" y2="538" stroke="#1d2330" stroke-width="1.3" marker-end="url(#ar)"/>
+  <rect x="24" y="510" width="200" height="56" rx="6" fill="#f1f2f4" stroke="#8a8f99" stroke-dasharray="5 4"/>
+  <text x="124" y="530" class="lbl" text-anchor="middle">Franka Emika</text>
+  <text x="124" y="546" class="sub" text-anchor="middle">(control del robot: falta)</text>
+  <text x="124" y="559" class="sub" text-anchor="middle">Genesis: falta</text>
+  <line x1="260" y1="538" x2="226" y2="538" stroke="#8a8f99" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#arg)"/>
+  <text x="24" y="600" class="tiny">El VLM solo llega a la política por la caja → máscara: la política no recibe texto. Sin inyector (n_blocks = 0) se obtiene la política base.</text>
+  <text x="24" y="614" class="tiny">Variante rígida: mismo inyector, con los campos de deformación en 0 (checkpoint «base» de SuperFlex). Variante deformable: checkpoint «robust».</text>
+</svg>
+<figcaption><b>Figura 2.</b> Arquitectura de DSQVLA (planificador + política), según el código de <code>c4174b8</code>. Arriba, el VLM decide qué hacer y señala el objeto. En medio, la percepción convierte la caja en una nube 3D y en superquadrics. Abajo, la política de difusión genera 64 acciones a la vez; el inyector (verde) agrega la forma 3D dentro del experto de acción. Las líneas punteadas son conexiones que todavía no existen en el código.</figcaption>
+</figure>
+
+<h3>4.2 Lazo de inferencia en vivo (<code>inference.py</code>)</h3>
+<p>Un solo lazo procesa cada cuadro en este orden. El VLM corre en un hilo aparte, así la cámara nunca espera al VLM.</p>
+<ol>
+  <li>Leer el cuadro de la cámara (o de una grabación <code>.db3</code>), con filtros espacial, temporal, de huecos y mediana de 5.</li>
+  <li>Actualizar la tarea del VLM: iniciar una tarea nueva, aplicar comandos (<code>check</code>, <code>next</code>, <code>retry</code>) y leer respuestas listas.</li>
+  <li>Ajustar el plano de la mesa con RANSAC (128 iteraciones, 4,000 puntos, umbral 1 cm, profundidad válida 0.20–1.20 m) y quitar píxeles «voladores» en los bordes.</li>
+  <li>Segmentar con FastSAM-x (confianza 0.7, IoU 0.85, imagen 640). Se descartan máscaras de más del 30 % de la imagen, de menos de 300 px, o con menos del 50 % de su profundidad sobre la mesa.</li>
+  <li>Si hay una caja (del VLM o del usuario), elegir la instancia que más se superpone con ella. Si dos candidatas están a menos de 0.05 de IoU, el caso se marca como ambiguo.</li>
+  <li>Formar la nube 3D de cada instancia (mínimo 512 puntos, máximo 8 objetos) y correr SuperFlex.</li>
+  <li>Mostrar el resultado (ventana OpenCV y visor 3D <code>viser</code>) y guardar el cuadro si se pide. Desde el 16 de diciembre, cada cuadro guardado incluye también la nube exacta que recibió SuperFlex (<code>sf_inputNN.npz</code> y <code>.ply</code>).</li>
+</ol>
+
+<h3>4.3 Planificador VLM (<code>planner/dsqvla_planner.py</code>)</h3>
+<table>
+<tr><th>Función</th><th>Entrada</th><th>Salida</th><th>Detalle</th></tr>
+<tr><td><code>decompose</code></td><td>Tarea + imagen actual</td><td>Lista JSON de pasos <code>{step, target}</code></td><td>Cada paso mueve un solo objeto visible. Si la tarea no se puede hacer, devuelve <code>[]</code>.</td></tr>
+<tr><td><code>locate</code></td><td>Nombre del objetivo + imagen</td><td>Cajas <code>[x1, y1, x2, y2]</code></td><td>Formato <code>norm1000</code> (0–1000) para Qwen3-VL. Si hay 0 o más de 1 caja, no se elige y se reporta el error.</td></tr>
+<tr><td><code>is_done</code></td><td>Paso + imagen «antes» + imagen «ahora»</td><td>True, False o Unknown</td><td>Se pregunta cada 2 s. Una respuesta vieja de un paso anterior se descarta (bug M1, corregido).</td></tr>
+</table>
+<p>El servidor es vLLM con el modelo <code>Qwen/Qwen3-VL-4B-Instruct</code> fijado a una revisión exacta, temperatura 0, hasta 2 imágenes por pregunta, y unos 10.5 GB de memoria de GPU. El mensaje de sistema prohíbe pedir acciones o comandos al motor: el VLM solo observa.</p>
+
+<h3>4.4 SuperFlex: de la nube parcial a las superquadrics</h3>
+<figure>
+<svg viewBox="0 0 1000 330" class="fig" role="img" aria-label="Red SuperFlex">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker></defs>
+  <text x="14" y="22" class="hdr">Preprocesado</text>
+  <rect x="14" y="34" width="150" height="120" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="89" y="54" class="lbl" text-anchor="middle">Nube parcial</text>
+  <text x="89" y="72" class="sub" text-anchor="middle">1. rotar: normal de</text>
+  <text x="89" y="85" class="sub" text-anchor="middle">la mesa → eje +Y</text>
+  <text x="89" y="102" class="sub" text-anchor="middle">2. cerrar la nube: piso</text>
+  <text x="89" y="115" class="sub" text-anchor="middle">+ paredes en la silueta</text>
+  <text x="89" y="132" class="sub" text-anchor="middle">3. normalizar y muestrear</text>
+  <text x="89" y="145" class="sub" text-anchor="middle">4096 puntos</text>
+  <line x1="164" y1="94" x2="192" y2="94" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a2)"/>
+
+  <text x="196" y="22" class="hdr">Codificador (3 × PVConv)</text>
+  <rect x="196" y="34" width="86" height="120" rx="6" fill="#e8f0fb" stroke="#3b6fb6"/>
+  <text x="239" y="62" class="lbl" text-anchor="middle">PVConv 1</text><text x="239" y="80" class="sub" text-anchor="middle">3 → 64</text><text x="239" y="94" class="sub" text-anchor="middle">vóxel 32³</text><text x="239" y="122" class="tiny" text-anchor="middle">vóxeles (conv 3D)</text><text x="239" y="134" class="tiny" text-anchor="middle">+ MLP por punto</text>
+  <rect x="290" y="34" width="86" height="120" rx="6" fill="#e8f0fb" stroke="#3b6fb6"/>
+  <text x="333" y="62" class="lbl" text-anchor="middle">PVConv 2</text><text x="333" y="80" class="sub" text-anchor="middle">64 → 128</text><text x="333" y="94" class="sub" text-anchor="middle">vóxel 16³</text><text x="333" y="122" class="tiny" text-anchor="middle">GroupNorm + Swish;</text><text x="333" y="134" class="tiny" text-anchor="middle">las ramas se suman</text>
+  <rect x="384" y="34" width="86" height="120" rx="6" fill="#e8f0fb" stroke="#3b6fb6"/>
+  <text x="427" y="62" class="lbl" text-anchor="middle">PVConv 3</text><text x="427" y="80" class="sub" text-anchor="middle">128 → 128</text><text x="427" y="94" class="sub" text-anchor="middle">vóxel 16³</text><text x="427" y="122" class="tiny" text-anchor="middle">salida:</text><text x="427" y="134" class="tiny" text-anchor="middle">4096 × 128</text>
+
+  <line x1="470" y1="94" x2="498" y2="94" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a2)"/>
+
+  <text x="502" y="22" class="hdr">Decodificador de consultas</text>
+  <rect x="502" y="34" width="196" height="120" rx="6" fill="#e8f0fb" stroke="#3b6fb6"/>
+  <text x="600" y="54" class="lbl" text-anchor="middle">16 + 1 consultas (128)</text>
+  <text x="600" y="72" class="sub" text-anchor="middle">+ codificación sinusoidal</text>
+  <text x="600" y="90" class="sub" text-anchor="middle">3 × TransformerDecoderLayer</text>
+  <text x="600" y="104" class="sub" text-anchor="middle">(pesos compartidos, 1 cabeza,</text>
+  <text x="600" y="118" class="sub" text-anchor="middle">FF 512) · atención cruzada</text>
+  <text x="600" y="132" class="sub" text-anchor="middle">a los 4096 puntos</text>
+  <text x="600" y="147" class="tiny" text-anchor="middle">la consulta extra no da primitiva</text>
+  <line x1="698" y1="94" x2="726" y2="94" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a2)"/>
+
+  <text x="730" y="22" class="hdr">Cabezas lineales (por consulta)</text>
+  <rect x="730" y="34" width="256" height="120" rx="6" fill="#e8f0fb" stroke="#3b6fb6"/>
+  <text x="742" y="54" class="mono">scale (3)   sigmoide → tamaño</text>
+  <text x="742" y="68" class="mono">shape (2)   0.1 + 1.8·sigmoide → ε</text>
+  <text x="742" y="82" class="mono">rot (4)     cuaternión → matriz R</text>
+  <text x="742" y="96" class="mono">trans (3)   posición t</text>
+  <text x="742" y="110" class="mono">exist (1)   prob.; se usa si &gt; 0.5</text>
+  <text x="742" y="124" class="mono" style="fill:#2e8b57">tapering (2) tanh → (−1, 1)</text>
+  <text x="742" y="138" class="mono" style="fill:#2e8b57">bending_k (3), bending_a (6→3)</text>
+  <text x="742" y="150" class="tiny" style="fill:#2e8b57">verde: solo en el checkpoint deformable</text>
+
+  <text x="14" y="190" class="hdr">Salida y uso</text>
+  <rect x="14" y="200" width="972" height="114" rx="6" fill="#fff" stroke="#d6dae3"/>
+  <text x="28" y="222" class="sub">• También sale una matriz de asignación (4096 × 16): a qué primitiva pertenece cada punto.</text>
+  <text x="28" y="240" class="sub">• Los parámetros se devuelven al sistema de la cámara (se deshace la normalización y la rotación) y se guardan como registros de 20 campos:</text>
+  <text x="40" y="258" class="mono">x y z · qx qy qz qw · sx sy sz · eps_prof eps_sect · taper_x taper_y · bend_k_z bend_k_x bend_k_y · bend_a_z bend_a_x bend_a_y</text>
+  <text x="28" y="278" class="sub">• Checkpoints: base (rígido, estilo SuperDec), robust (deformable, por defecto), unsup_robust. Un checkpoint rígido deja en 0 los campos de deformación.</text>
+  <text x="28" y="298" class="sub">• El código copiado da las mismas salidas que el original: CPU casi idéntico; GPU con diferencia máxima ≈ 1e-5 (ruido de atomicAdd y de núcleos de atención).</text>
+</svg>
+<figcaption><b>Figura 3.</b> SuperFlex dentro de <code>dsqvla/decomposition/superflex/</code>. La red es pequeña (d<sub>model</sub> = 128) y solo se usa para inferencia, con pesos congelados. Datos del archivo <code>models/superflex/robust/config.yaml</code>.</figcaption>
+</figure>
+
+<h3>4.5 Codificador de observación (<code>policy/obs_encoder.py</code>)</h3>
+<figure>
+<svg viewBox="0 0 1000 360" class="fig" role="img" aria-label="Codificador de observación">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker></defs>
+  <!-- image branch -->
+  <rect x="14" y="30" width="130" height="60" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="79" y="54" class="lbl" text-anchor="middle">Imagen fija</text><text x="79" y="72" class="sub" text-anchor="middle">3 × 518 × 518, RGB</text>
+  <line x1="144" y1="60" x2="172" y2="60" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <rect x="174" y="22" width="200" height="76" rx="8" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.6"/>
+  <text x="274" y="44" class="lbl" text-anchor="middle">DINOv2 ViT-B/14 (congelado)</text>
+  <text x="274" y="62" class="sub" text-anchor="middle">parches 14 × 14 → 37 × 37 = 1369</text>
+  <text x="274" y="76" class="sub" text-anchor="middle">tokens de 768; jitter de color</text>
+  <text x="274" y="90" class="sub" text-anchor="middle">solo al entrenar</text>
+  <!-- mask branch -->
+  <rect x="14" y="130" width="130" height="60" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="79" y="154" class="lbl" text-anchor="middle">Máscara objetivo</text><text x="79" y="172" class="sub" text-anchor="middle">1 × 518 × 518</text>
+  <line x1="144" y1="160" x2="172" y2="160" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <rect x="174" y="118" width="200" height="84" rx="8" fill="#fdeee0" stroke="#c76a12" stroke-width="1.6"/>
+  <text x="274" y="138" class="lbl" text-anchor="middle">Codificador de máscara</text>
+  <text x="274" y="156" class="sub" text-anchor="middle">Conv 14 × 14, paso 14 → 768</text>
+  <text x="274" y="170" class="sub" text-anchor="middle">LayerNorm + 4 capas Transformer</text>
+  <text x="274" y="184" class="sub" text-anchor="middle">(8 cabezas, FF 3072) → 1369 × 768</text>
+  <!-- concat -->
+  <path d="M374,60 L420,60 L420,100" fill="none" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <path d="M374,160 L420,160 L420,122" fill="none" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <circle cx="420" cy="111" r="10" fill="#fff" stroke="#1d2330"/><text x="420" y="115" class="lbl" text-anchor="middle">‖</text>
+  <text x="440" y="134" class="tiny">unir por parche</text>
+  <text x="440" y="147" class="tiny">1369 × 1536</text>
+  <line x1="430" y1="111" x2="520" y2="111" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <rect x="522" y="78" width="180" height="66" rx="8" fill="#fdeee0" stroke="#c76a12" stroke-width="1.6"/>
+  <text x="612" y="100" class="lbl" text-anchor="middle">Proyección de imagen</text>
+  <text x="612" y="118" class="sub" text-anchor="middle">Lineal 1536→1024, LN, GELU,</text>
+  <text x="612" y="132" class="sub" text-anchor="middle">Dropout 0.1, Lineal, LN</text>
+  <!-- state -->
+  <rect x="14" y="232" width="130" height="60" rx="6" fill="#f6f7fa" stroke="#1d2330"/>
+  <text x="79" y="256" class="lbl" text-anchor="middle">Estado del robot</text><text x="79" y="274" class="sub" text-anchor="middle">8 valores</text>
+  <line x1="144" y1="262" x2="520" y2="262" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <rect x="522" y="230" width="180" height="64" rx="8" fill="#fdeee0" stroke="#c76a12" stroke-width="1.6"/>
+  <text x="612" y="252" class="lbl" text-anchor="middle">Proyección de estado</text>
+  <text x="612" y="270" class="sub" text-anchor="middle">Lineal 8→256 … → 1024</text>
+  <text x="612" y="284" class="sub" text-anchor="middle">(mismo esquema)</text>
+  <!-- output tokens -->
+  <line x1="702" y1="111" x2="760" y2="150" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <line x1="702" y1="262" x2="760" y2="214" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a3)"/>
+  <rect x="762" y="120" width="222" height="124" rx="8" fill="#fff" stroke="#1d2330"/>
+  <text x="873" y="142" class="lbl" text-anchor="middle">Tokens de condición</text>
+  <g>
+    <rect x="772" y="154" width="172" height="22" fill="#fdeee0" stroke="#c76a12"/><text x="858" y="169" class="tiny" text-anchor="middle">1369 imagen + máscara</text>
+    <rect x="946" y="154" width="30" height="22" fill="#fdeee0" stroke="#c76a12"/><text x="961" y="169" class="tiny" text-anchor="middle">1</text>
+  </g>
+  <text x="873" y="196" class="sub" text-anchor="middle">1370 × 1024 (una cámara)</text>
+  <text x="873" y="212" class="sub" text-anchor="middle">el experto agrega 1 token del paso</text>
+  <text x="873" y="226" class="sub" text-anchor="middle">de difusión → 1371</text>
+  <text x="14" y="326" class="tiny">Opcional (estudio de ablación, use_wrist_camera = true): cámara de muñeca con DINOv2 ViT-L/14 (1024) → +1369 tokens. Esa variante necesita su propio entrenamiento.</text>
+  <text x="14" y="342" class="tiny">Diferencias con DexGraspVLA: la cámara de muñeca es opcional, el ancho y el tamaño del estado son configurables, y las imágenes entran en RGB.</text>
+</svg>
+<figcaption><b>Figura 4.</b> Codificador de observación. La imagen pasa por DINOv2 congelado; la máscara del objetivo pasa por un pequeño transformer que sí se entrena; los dos se unen parche por parche, así cada token sabe «qué hay aquí» y «si esto es el objetivo».</figcaption>
+</figure>
+
+<h3>4.6 Experto de acción y bloque RDT (<code>policy/action_expert.py</code>)</h3>
+<div class="grid2">
+<figure>
+<svg viewBox="0 0 470 520" class="fig" role="img" aria-label="Bloque RDT">
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker></defs>
+  <text x="14" y="22" class="hdr">Un bloque RDT (× 12)</text>
+  <rect x="120" y="40" width="250" height="440" rx="12" fill="#fffaf5" stroke="#c76a12" stroke-width="1.6"/>
+  <text x="235" y="505" class="sub" text-anchor="middle">entrada x: 64 tokens de acción × 1024</text>
+  <line x1="235" y1="490" x2="235" y2="452" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a4)"/>
+  <!-- self-attn -->
+  <rect x="160" y="404" width="150" height="28" rx="4" fill="#fff" stroke="#1d2330"/><text x="235" y="423" class="sub" text-anchor="middle">RMSNorm (norm1)</text>
+  <rect x="160" y="362" width="150" height="34" rx="4" fill="#fdeee0" stroke="#c76a12"/><text x="235" y="378" class="lbl" text-anchor="middle">Auto-atención</text><text x="235" y="391" class="tiny" text-anchor="middle">8 cabezas, norma en q y k</text>
+  <line x1="235" y1="404" x2="235" y2="398" stroke="#1d2330" marker-end="url(#a4)"/>
+  <circle cx="235" cy="344" r="9" fill="#fff" stroke="#1d2330"/><text x="235" y="348" class="lbl" text-anchor="middle">+</text>
+  <line x1="235" y1="362" x2="235" y2="355" stroke="#1d2330" marker-end="url(#a4)"/>
+  <path d="M235,446 L140,446 L140,344 L224,344" fill="none" stroke="#1d2330" stroke-width="1.1" marker-end="url(#a4)"/>
+  <!-- cross-attn -->
+  <rect x="160" y="300" width="150" height="28" rx="4" fill="#fff" stroke="#1d2330"/><text x="235" y="319" class="sub" text-anchor="middle">RMSNorm (norm2)</text>
+  <line x1="235" y1="335" x2="235" y2="330" stroke="#1d2330" marker-end="url(#a4)"/>
+  <rect x="160" y="252" width="150" height="38" rx="4" fill="#fdeee0" stroke="#c76a12"/><text x="235" y="268" class="lbl" text-anchor="middle">Atención cruzada</text><text x="235" y="282" class="tiny" text-anchor="middle">q: acciones · k, v: condición</text>
+  <line x1="235" y1="300" x2="235" y2="292" stroke="#1d2330" marker-end="url(#a4)"/>
+  <circle cx="235" cy="234" r="9" fill="#fff" stroke="#1d2330"/><text x="235" y="238" class="lbl" text-anchor="middle">+</text>
+  <line x1="235" y1="252" x2="235" y2="245" stroke="#1d2330" marker-end="url(#a4)"/>
+  <path d="M235,340 L140,340" fill="none" stroke="none"/>
+  <path d="M226,338 L140,338 L140,234 L224,234" fill="none" stroke="#1d2330" stroke-width="1.1" marker-end="url(#a4)"/>
+  <!-- cond input -->
+  <rect x="384" y="244" width="78" height="56" rx="4" fill="#fff" stroke="#1d2330"/>
+  <text x="423" y="262" class="tiny" text-anchor="middle">condición</text><text x="423" y="275" class="tiny" text-anchor="middle">1371 × 1024</text><text x="423" y="288" class="tiny" text-anchor="middle">obs + paso t</text>
+  <line x1="384" y1="271" x2="312" y2="271" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a4)"/>
+  <!-- ffn -->
+  <rect x="160" y="190" width="150" height="28" rx="4" fill="#fff" stroke="#1d2330"/><text x="235" y="209" class="sub" text-anchor="middle">RMSNorm (norm3)</text>
+  <line x1="235" y1="225" x2="235" y2="220" stroke="#1d2330" marker-end="url(#a4)"/>
+  <rect x="160" y="142" width="150" height="38" rx="4" fill="#fdeee0" stroke="#c76a12"/><text x="235" y="158" class="lbl" text-anchor="middle">Red feed-forward</text><text x="235" y="172" class="tiny" text-anchor="middle">1024 → 1024 → 1024, GELU</text>
+  <line x1="235" y1="190" x2="235" y2="182" stroke="#1d2330" marker-end="url(#a4)"/>
+  <circle cx="235" cy="122" r="9" fill="#fff" stroke="#1d2330"/><text x="235" y="126" class="lbl" text-anchor="middle">+</text>
+  <line x1="235" y1="142" x2="235" y2="133" stroke="#1d2330" marker-end="url(#a4)"/>
+  <path d="M226,230 L140,230 L140,122 L224,122" fill="none" stroke="#1d2330" stroke-width="1.1" marker-end="url(#a4)"/>
+  <line x1="235" y1="113" x2="235" y2="62" stroke="#1d2330" stroke-width="1.3" marker-end="url(#a4)"/>
+  <text x="245" y="80" class="sub">salida: 64 × 1024</text>
+  <text x="14" y="90" class="tiny">conexiones</text><text x="14" y="102" class="tiny">residuales</text><text x="14" y="114" class="tiny">(atajos)</text>
+  <line x1="70" y1="106" x2="136" y2="170" stroke="#8a8f99" stroke-dasharray="3 3"/>
+</svg>
+<figcaption><b>Figura 5.</b> Bloque RDT (Robotics Diffusion Transformer). Tiene tres partes, cada una con normalización previa y un atajo residual: auto-atención entre las 64 acciones, atención cruzada hacia las observaciones, y una red feed-forward.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 470 520" class="fig" role="img" aria-label="Experto de acción">
+  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker></defs>
+  <text x="14" y="22" class="hdr">Experto de acción completo</text>
+  <rect x="40" y="458" width="170" height="40" rx="4" fill="#fff" stroke="#1d2330"/>
+  <text x="125" y="475" class="lbl" text-anchor="middle">Acciones con ruido</text><text x="125" y="489" class="tiny" text-anchor="middle">64 × 8, escaladas a [−1, 1]</text>
+  <line x1="125" y1="458" x2="125" y2="438" stroke="#1d2330" marker-end="url(#a5)"/>
+  <rect x="40" y="404" width="170" height="32" rx="4" fill="#fdeee0" stroke="#c76a12"/>
+  <text x="125" y="418" class="sub" text-anchor="middle">Lineal 8 → 1024</text><text x="125" y="430" class="tiny" text-anchor="middle">+ posición aprendida (64)</text>
+  <rect x="260" y="458" width="190" height="40" rx="4" fill="#fff" stroke="#1d2330"/>
+  <text x="355" y="475" class="lbl" text-anchor="middle">Paso de difusión t</text><text x="355" y="489" class="tiny" text-anchor="middle">senos/cosenos (256) → MLP → 1024</text>
+  <rect x="260" y="404" width="190" height="32" rx="4" fill="#fff" stroke="#1d2330"/>
+  <text x="355" y="418" class="sub" text-anchor="middle">obs (1370) ‖ t (1) + posición</text><text x="355" y="430" class="tiny" text-anchor="middle">= condición 1371 × 1024</text>
+  <line x1="355" y1="458" x2="355" y2="438" stroke="#1d2330" marker-end="url(#a5)"/>
+  <line x1="125" y1="404" x2="125" y2="384" stroke="#1d2330" marker-end="url(#a5)"/>
+  <g>
+    <rect x="40" y="356" width="170" height="26" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="125" y="373" class="sub" text-anchor="middle">Bloque RDT 1</text>
+    <rect x="40" y="326" width="170" height="26" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="125" y="343" class="sub" text-anchor="middle">Bloque RDT 2</text>
+    <text x="125" y="312" class="sub" text-anchor="middle">⋮</text>
+    <rect x="40" y="270" width="170" height="26" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="125" y="287" class="sub" text-anchor="middle">Bloque RDT 8</text>
+    <rect x="40" y="236" width="170" height="26" rx="3" fill="#fdeee0" stroke="#2e8b57" stroke-width="1.6"/><text x="125" y="253" class="sub" text-anchor="middle">Bloque RDT 9 ⊕ SQ</text>
+    <rect x="40" y="206" width="170" height="26" rx="3" fill="#fdeee0" stroke="#2e8b57" stroke-width="1.6"/><text x="125" y="223" class="sub" text-anchor="middle">Bloque RDT 10 ⊕ SQ</text>
+    <rect x="40" y="176" width="170" height="26" rx="3" fill="#fdeee0" stroke="#2e8b57" stroke-width="1.6"/><text x="125" y="193" class="sub" text-anchor="middle">Bloque RDT 11 ⊕ SQ</text>
+    <rect x="40" y="146" width="170" height="26" rx="3" fill="#fdeee0" stroke="#2e8b57" stroke-width="1.6"/><text x="125" y="163" class="sub" text-anchor="middle">Bloque RDT 12 ⊕ SQ</text>
+  </g>
+  <path d="M355,404 L355,260 L212,260" fill="none" stroke="#1d2330" stroke-width="1.1" marker-end="url(#a5)"/>
+  <text x="262" y="282" class="tiny">misma condición en</text><text x="262" y="294" class="tiny">los 12 bloques</text>
+  <line x1="125" y1="146" x2="125" y2="126" stroke="#1d2330" marker-end="url(#a5)"/>
+  <rect x="40" y="92" width="170" height="32" rx="4" fill="#fdeee0" stroke="#c76a12"/>
+  <text x="125" y="106" class="sub" text-anchor="middle">RMSNorm final</text><text x="125" y="118" class="tiny" text-anchor="middle">+ Lineal 1024 → 8</text>
+  <line x1="125" y1="92" x2="125" y2="72" stroke="#1d2330" marker-end="url(#a5)"/>
+  <text x="125" y="62" class="lbl" text-anchor="middle">Ruido predicho (64 × 8)</text>
+  <rect x="258" y="112" width="204" height="112" rx="6" fill="#f6f7fa" stroke="#d6dae3"/>
+  <text x="268" y="132" class="lbl">Tamaño (medido hoy)</text>
+  <text x="272" y="158" class="sub">Experto: 128.8 M parámetros</text>
+  <text x="272" y="174" class="sub">Inyector (9–12): 15.4 M</text>
+  <text x="272" y="190" class="sub">  de ellos, codificador SQ: 0.17 M</text>
+  <text x="272" y="206" class="sub">DINOv2: ≈ 86 M (congelado)</text>
+  <text x="272" y="218" class="tiny">Ancho 1024 igual a DexGraspVLA</text>
+</svg>
+<figcaption><b>Figura 6.</b> Experto de acción: 12 bloques RDT apilados. Las acciones con ruido son los tokens que se transforman; la observación y el paso de difusión forman la condición. Con el inyector, la geometría se suma después de los bloques 9 a 12 (valor provisional).</figcaption>
+</figure>
+</div>
+<p>El experto es una <b>reconstrucción independiente</b>: el código se adaptó de RDT (licencia MIT) y usa los mismos nombres de parámetros que DexGraspVLA, pero no copia código de DexGraspVLA porque ese repositorio no tiene licencia. Una prueba con pesos guardados comprueba que la salida es <b>idéntica</b> a la del DexGraspVLA original (<code>test_action_expert.py</code>, <code>RESPALDADO</code> por la revisión R4).</p>
+
+<h3>4.7 Inyector de superquadrics (<code>policy/sq_injector.py</code> y <code>sq_features.py</code>)</h3>
+<figure>
+<svg viewBox="0 0 1000 300" class="fig" role="img" aria-label="Vector de 22 rasgos por primitiva">
+  <text x="14" y="22" class="hdr">Vector de 22 rasgos por primitiva (sq_features.py); hasta 16 primitivas por objeto, con relleno de ceros y una máscara de válidas</text>
+  <g font-size="11">
+    <rect x="14" y="40" width="117" height="54" fill="#e8f0fb" stroke="#3b6fb6"/><text x="72" y="62" class="lbl" text-anchor="middle">posición</text><text x="72" y="80" class="tiny" text-anchor="middle">0–2 · 3</text>
+    <rect x="131" y="40" width="234" height="54" fill="#e8f0fb" stroke="#3b6fb6"/><text x="248" y="62" class="lbl" text-anchor="middle">rotación (6D)</text><text x="248" y="80" class="tiny" text-anchor="middle">3–8 · ejes x e y de R</text>
+    <rect x="365" y="40" width="117" height="54" fill="#e8f0fb" stroke="#3b6fb6"/><text x="423" y="62" class="lbl" text-anchor="middle">log tamaño</text><text x="423" y="80" class="tiny" text-anchor="middle">9–11 · 3</text>
+    <rect x="482" y="40" width="78" height="54" fill="#e8f0fb" stroke="#3b6fb6"/><text x="521" y="62" class="lbl" text-anchor="middle">ε₁, ε₂</text><text x="521" y="80" class="tiny" text-anchor="middle">12–13</text>
+    <rect x="560" y="40" width="78" height="54" fill="#e6f4ea" stroke="#2e8b57"/><text x="599" y="62" class="lbl" text-anchor="middle">taper</text><text x="599" y="80" class="tiny" text-anchor="middle">14–15</text>
+    <rect x="638" y="40" width="234" height="54" fill="#e6f4ea" stroke="#2e8b57"/><text x="755" y="62" class="lbl" text-anchor="middle">flexión (cos, sin) × 3 ejes</text><text x="755" y="80" class="tiny" text-anchor="middle">16–21 · arco·cos(a), arco·sin(a)</text>
+  </g>
+  <text x="882" y="62" class="sub">azul: rígida</text><text x="882" y="78" class="sub" style="fill:#2e8b57">verde: deformación</text>
+  <text x="14" y="122" class="lbl">Por qué esta codificación</text>
+  <text x="14" y="142" class="sub">• Posición: (p − centro) / 0.5 m, con centro (0, 0, 0.75) m en el sistema de la cámara. Valores provisionales: se fijan de nuevo con la escena final.</text>
+  <text x="14" y="160" class="sub">• Rotación 6D (dos columnas de R): es continua; el cuaternión tiene dos signos para la misma rotación y confunde a la red.</text>
+  <text x="14" y="178" class="sub">• Tamaño en logaritmo: (log a − (−3.9)) / 0.7; así un objeto de 2 cm y uno de 20 cm quedan en una escala parecida.</text>
+  <text x="14" y="196" class="sub">• Exponentes: (ε − 1) / 0.9, porque ε está entre 0.1 y 1.9.</text>
+  <text x="14" y="214" class="sub">• Flexión: arco = curvatura × media longitud (medio ángulo del arco, sin unidades, menor que π). Se multiplica por cos y sin de la dirección:</text>
+  <text x="30" y="230" class="sub">si no hay flexión, la dirección no importa y el rasgo vale 0; además no hay salto entre −π y π.</text>
+  <text x="14" y="248" class="sub">• Variante rígida: las columnas 14–21 quedan en 0. Así las dos variantes usan exactamente la misma red.</text>
+  <text x="14" y="270" class="tiny">Nota: el protocolo cuenta 11 y 19 parámetros; el vector tiene 22 columnas porque la rotación usa 6 números en lugar de 3 y la flexión usa (cos, sin) en lugar de (k, a). La información es la misma.</text>
+</svg>
+<figcaption><b>Figura 7.</b> Cómo se convierte cada primitiva en números para la red. Todos los rasgos quedan aproximadamente entre −1 y 1.</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 1000 400" class="fig" role="img" aria-label="Inyector de superquadrics">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker>
+  <marker id="a6g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2e8b57"/></marker></defs>
+  <text x="14" y="22" class="hdr">(a) Codificador de superquadrics</text>
+  <rect x="14" y="34" width="120" height="58" rx="4" fill="#fff" stroke="#1d2330"/><text x="74" y="56" class="lbl" text-anchor="middle">rasgos</text><text x="74" y="72" class="tiny" text-anchor="middle">16 × 22 + máscara</text>
+  <line x1="134" y1="63" x2="158" y2="63" stroke="#1d2330" marker-end="url(#a6)"/>
+  <rect x="160" y="34" width="170" height="58" rx="4" fill="#e6f4ea" stroke="#2e8b57"/><text x="245" y="54" class="lbl" text-anchor="middle">MLP compartido</text><text x="245" y="70" class="tiny" text-anchor="middle">22→128→128→128, GELU</text><text x="245" y="84" class="tiny" text-anchor="middle">(igual para cada primitiva)</text>
+  <line x1="330" y1="63" x2="354" y2="63" stroke="#1d2330" marker-end="url(#a6)"/>
+  <rect x="356" y="34" width="150" height="58" rx="4" fill="#e6f4ea" stroke="#2e8b57"/><text x="431" y="54" class="lbl" text-anchor="middle">máximo sobre las</text><text x="431" y="68" class="lbl" text-anchor="middle">primitivas reales</text><text x="431" y="84" class="tiny" text-anchor="middle">no depende del orden</text>
+  <line x1="506" y1="63" x2="530" y2="63" stroke="#1d2330" marker-end="url(#a6)"/>
+  <rect x="532" y="34" width="130" height="58" rx="4" fill="#e6f4ea" stroke="#2e8b57"/><text x="597" y="56" class="lbl" text-anchor="middle">Lineal 128→1024</text><text x="597" y="74" class="tiny" text-anchor="middle">= vector g del objeto</text>
+  <line x1="662" y1="63" x2="686" y2="63" stroke="#1d2330" marker-end="url(#a6)"/>
+  <text x="692" y="58" class="lbl">g (1024)</text><text x="692" y="74" class="tiny">y «presente»: falso si el objeto no</text><text x="692" y="86" class="tiny">tiene primitivas → no se inyecta nada</text>
+
+  <text x="14" y="130" class="hdr">(b) Rama lateral junto al experto (start_block = 9, n_blocks = 4)</text>
+  <!-- expert path -->
+  <text x="14" y="170" class="sub">experto</text>
+  <line x1="70" y1="166" x2="120" y2="166" stroke="#1d2330" marker-end="url(#a6)"/>
+  <rect x="122" y="150" width="100" height="32" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="172" y="170" class="sub" text-anchor="middle">bloques 1–8</text>
+  <line x1="222" y1="166" x2="266" y2="166" stroke="#1d2330" marker-end="url(#a6)"/>
+  <g>
+    <rect x="268" y="150" width="90" height="32" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="313" y="170" class="sub" text-anchor="middle">bloque 9</text>
+    <circle cx="382" cy="166" r="9" fill="#fff" stroke="#2e8b57"/><text x="382" y="170" class="lbl" text-anchor="middle">+</text>
+    <rect x="410" y="150" width="90" height="32" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="455" y="170" class="sub" text-anchor="middle">bloque 10</text>
+    <circle cx="524" cy="166" r="9" fill="#fff" stroke="#2e8b57"/><text x="524" y="170" class="lbl" text-anchor="middle">+</text>
+    <rect x="552" y="150" width="90" height="32" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="597" y="170" class="sub" text-anchor="middle">bloque 11</text>
+    <circle cx="666" cy="166" r="9" fill="#fff" stroke="#2e8b57"/><text x="666" y="170" class="lbl" text-anchor="middle">+</text>
+    <rect x="694" y="150" width="90" height="32" rx="3" fill="#fdeee0" stroke="#c76a12"/><text x="739" y="170" class="sub" text-anchor="middle">bloque 12</text>
+    <circle cx="808" cy="166" r="9" fill="#fff" stroke="#2e8b57"/><text x="808" y="170" class="lbl" text-anchor="middle">+</text>
+    <line x1="358" y1="166" x2="372" y2="166" stroke="#1d2330" marker-end="url(#a6)"/><line x1="391" y1="166" x2="408" y2="166" stroke="#1d2330" marker-end="url(#a6)"/>
+    <line x1="500" y1="166" x2="514" y2="166" stroke="#1d2330" marker-end="url(#a6)"/><line x1="533" y1="166" x2="550" y2="166" stroke="#1d2330" marker-end="url(#a6)"/>
+    <line x1="642" y1="166" x2="656" y2="166" stroke="#1d2330" marker-end="url(#a6)"/><line x1="675" y1="166" x2="692" y2="166" stroke="#1d2330" marker-end="url(#a6)"/>
+    <line x1="784" y1="166" x2="798" y2="166" stroke="#1d2330" marker-end="url(#a6)"/><line x1="817" y1="166" x2="860" y2="166" stroke="#1d2330" marker-end="url(#a6)"/>
+  </g>
+  <text x="866" y="162" class="sub">norma final</text><text x="866" y="176" class="sub">y cabeza</text>
+  <!-- side branch -->
+  <text x="14" y="262" class="sub" style="fill:#2e8b57">rama lateral</text>
+  <path d="M244,166 L244,256 L262,256" fill="none" stroke="#2e8b57" stroke-width="1.3" marker-end="url(#a6g)"/>
+  <text x="140" y="214" class="tiny">x + g</text>
+  <rect x="264" y="238" width="94" height="38" rx="3" fill="#e6f4ea" stroke="#2e8b57"/><text x="311" y="254" class="sub" text-anchor="middle">adaptador</text><text x="311" y="268" class="tiny" text-anchor="middle">1024→256→1024</text>
+  <line x1="358" y1="257" x2="408" y2="257" stroke="#2e8b57" marker-end="url(#a6g)"/>
+  <rect x="410" y="238" width="90" height="38" rx="3" fill="#e6f4ea" stroke="#2e8b57"/><text x="455" y="256" class="sub" text-anchor="middle">iny. 1</text><text x="455" y="270" class="tiny" text-anchor="middle">FiLM(g)</text>
+  <rect x="552" y="238" width="90" height="38" rx="3" fill="#e6f4ea" stroke="#2e8b57"/><text x="597" y="256" class="sub" text-anchor="middle">iny. 2</text><text x="597" y="270" class="tiny" text-anchor="middle">FiLM(g)</text>
+  <rect x="694" y="238" width="90" height="38" rx="3" fill="#e6f4ea" stroke="#2e8b57"/><text x="739" y="256" class="sub" text-anchor="middle">iny. 3, 4</text><text x="739" y="270" class="tiny" text-anchor="middle">FiLM(g)</text>
+  <line x1="500" y1="257" x2="550" y2="257" stroke="#2e8b57" marker-end="url(#a6g)"/>
+  <line x1="642" y1="257" x2="692" y2="257" stroke="#2e8b57" marker-end="url(#a6g)"/>
+  <line x1="382" y1="238" x2="382" y2="177" stroke="#2e8b57" stroke-dasharray="4 3" marker-end="url(#a6g)"/>
+  <line x1="524" y1="238" x2="524" y2="177" stroke="#2e8b57" stroke-dasharray="4 3" marker-end="url(#a6g)"/>
+  <line x1="666" y1="238" x2="666" y2="177" stroke="#2e8b57" stroke-dasharray="4 3" marker-end="url(#a6g)"/>
+  <line x1="808" y1="238" x2="808" y2="177" stroke="#2e8b57" stroke-dasharray="4 3" marker-end="url(#a6g)"/>
+  <text x="826" y="214" class="tiny" style="fill:#2e8b57">salidas «out»: Lineal</text><text x="826" y="226" class="tiny" style="fill:#2e8b57">iniciada en 0, × presente</text>
+
+  <text x="14" y="312" class="hdr">(c) Dentro de un bloque de inyección</text>
+  <text x="14" y="334" class="mono">escala, desplazamiento = Lineal(g)</text><text x="600" y="334" class="tiny">FiLM: 1024 → 2 × 1024</text>
+  <text x="14" y="352" class="mono">lateral = lateral + MLP(RMSNorm(lateral) · (1 + escala) + desplazamiento)</text><text x="600" y="352" class="tiny">MLP: 1024 → 256 → 1024</text>
+  <text x="14" y="370" class="mono">x = x + out(lateral) · presente</text><text x="600" y="370" class="tiny">out: pesos y sesgo = 0 al inicio</text>
+  <text x="14" y="390" class="tiny">Al inicio todas las salidas «out» valen 0, así que la política con inyector es exactamente la política base. Al entrenar el inyector, la base queda congelada (freeze_base) y en modo evaluación.</text>
+</svg>
+<figcaption><b>Figura 8.</b> Inyector de superquadrics. (a) Convierte las primitivas de un objeto en un solo vector g. (b) Una rama lateral corre junto a los últimos bloques del experto y suma su salida después de cada bloque elegido. (c) Cada paso de la rama se modula con g (FiLM) y sale por una capa que empieza en cero.</figcaption>
+</figure>
+
+<div class="box warn"><b>Dónde inyectar todavía no está decidido.</b> En la prueba sintética de geometría (PLAN-DSQ-04, 4,000 pasos, semillas 3–5), el error relativo a la base fue: bloques 1–4: 28–30 % (pasa, límite ≤ 50 %); bloques 5–8: 42–44 % (pasa); bloques 9–12: 46–58 % (<b>falla</b>). El control con rasgos barajados dio 100 % (debía ser ≥ 90 %), lo que muestra que el inyector sí usa la geometría. <code>RESPALDADO</code> por la revisión R4. Aun así, <code>config.yaml</code> sigue con 9–12 como valor provisional, hasta hacer la prueba de «saltar bloques» con una base entrenada.</div>
+
+<h3>4.8 Entrenamiento y muestreo de la difusión (<code>policy/diffusion_policy.py</code>)</h3>
+<figure>
+<svg viewBox="0 0 1000 250" class="fig" role="img" aria-label="Difusión: entrenamiento e inferencia">
+  <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/></marker></defs>
+  <text x="14" y="22" class="hdr">Entrenamiento (forward)</text>
+  <rect x="14" y="34" width="140" height="48" rx="4" fill="#fff" stroke="#1d2330"/><text x="84" y="54" class="sub" text-anchor="middle">acciones de la</text><text x="84" y="68" class="sub" text-anchor="middle">demostración 64 × 8</text>
+  <line x1="154" y1="58" x2="178" y2="58" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="180" y="34" width="140" height="48" rx="4" fill="#f6f7fa" stroke="#1d2330"/><text x="250" y="54" class="sub" text-anchor="middle">escalar a [−1, 1]</text><text x="250" y="68" class="tiny" text-anchor="middle">rango de los datos</text>
+  <line x1="320" y1="58" x2="344" y2="58" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="346" y="34" width="160" height="48" rx="4" fill="#f6f7fa" stroke="#1d2330"/><text x="426" y="54" class="sub" text-anchor="middle">ruido emparejado</text><text x="426" y="68" class="tiny" text-anchor="middle">algoritmo húngaro en el lote</text>
+  <line x1="506" y1="58" x2="530" y2="58" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="532" y="34" width="150" height="48" rx="4" fill="#f6f7fa" stroke="#1d2330"/><text x="607" y="54" class="sub" text-anchor="middle">sumar ruido en un</text><text x="607" y="68" class="tiny" text-anchor="middle">paso t ∈ {0…49}, coseno²</text>
+  <line x1="682" y1="58" x2="706" y2="58" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="708" y="34" width="120" height="48" rx="4" fill="#fdeee0" stroke="#c76a12"/><text x="768" y="54" class="sub" text-anchor="middle">experto</text><text x="768" y="68" class="tiny" text-anchor="middle">(+ inyector)</text>
+  <line x1="828" y1="58" x2="852" y2="58" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="854" y="34" width="130" height="48" rx="4" fill="#fff" stroke="#1d2330"/><text x="919" y="54" class="sub" text-anchor="middle">pérdida MSE</text><text x="919" y="68" class="tiny" text-anchor="middle">ruido predicho vs real</text>
+  <text x="14" y="128" class="hdr">Inferencia (predict_action)</text>
+  <rect x="14" y="140" width="140" height="48" rx="4" fill="#fff" stroke="#1d2330"/><text x="84" y="160" class="sub" text-anchor="middle">ruido puro</text><text x="84" y="174" class="tiny" text-anchor="middle">64 × 8</text>
+  <line x1="154" y1="164" x2="178" y2="164" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="180" y="140" width="320" height="48" rx="4" fill="#fdeee0" stroke="#c76a12"/><text x="340" y="160" class="sub" text-anchor="middle">16 pasos DDIM: el experto predice el ruido</text><text x="340" y="174" class="tiny" text-anchor="middle">y el programador DDIM lo quita (la condición se calcula una vez)</text>
+  <line x1="500" y1="164" x2="524" y2="164" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="526" y="140" width="150" height="48" rx="4" fill="#f6f7fa" stroke="#1d2330"/><text x="601" y="160" class="sub" text-anchor="middle">desescalar</text><text x="601" y="174" class="tiny" text-anchor="middle">a unidades del robot</text>
+  <line x1="676" y1="164" x2="700" y2="164" stroke="#1d2330" marker-end="url(#a7)"/>
+  <rect x="702" y="140" width="180" height="48" rx="4" fill="#fff" stroke="#1d2330"/><text x="792" y="160" class="sub" text-anchor="middle">64 acciones</text><text x="792" y="174" class="tiny" text-anchor="middle">7 metas articulares + pinza</text>
+  <text x="14" y="222" class="tiny">Ajustes iguales a DexGraspVLA: predicción de ruido (epsilon), programa «squaredcos_cap_v2», 50 pasos de entrenamiento, 16 pasos DDIM, recorte de muestras activado.</text>
+  <text x="14" y="238" class="tiny">El emparejamiento de ruido reordena el ruido del lote para que cada acción reciba el ruido más cercano: los caminos de ruido a dato son más cortos y la red aprende más fácil.</text>
+</svg>
+<figcaption><b>Figura 9.</b> Cómo se entrena y cómo se usa la política de difusión.</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="bloques">5. Propósito de cada bloque y ventajas frente a otras opciones</h2>
+<table>
+<tr><th style="width:15%">Bloque</th><th style="width:25%">Propósito</th><th style="width:20%">Alternativas comunes</th><th style="width:25%">Ventaja principal de la opción elegida</th><th style="width:15%">Costo o límite</th></tr>
+<tr><td><b>Diseño jerárquico</b> (VLM + política)</td><td>Separar «qué hacer y con qué objeto» de «cómo moverse».</td><td>VLA de un solo modelo (OpenVLA, π0, RT-2).</td><td>Cada parte se prueba por separado. El VLM ya sabe del mundo sin entrenarlo. La política no necesita entender lenguaje: recibe solo una máscara.</td><td>Los errores del VLM pasan a la política (caja equivocada = objeto equivocado).</td></tr>
+<tr><td><b>VLM Qwen3-VL-4B</b></td><td>Dividir la tarea, dar la caja del objeto y revisar si el paso terminó.</td><td>Modelos más grandes (GPT-4o, Qwen-VL-72B), detectores fijos (Grounding DINO).</td><td>Corre local en una GPU de 12 GB, da cajas en formato fijo (0–1000) y razona en pasos.</td><td>Sin ajustar: 64 % de acierto en cajas; marca «terminado» antes de tiempo (H5).</td></tr>
+<tr><td><b>Plano RANSAC + filtros</b></td><td>Quitar la mesa y los píxeles falsos de los bordes.</td><td>Segmentar solo con color; U²-Net.</td><td>Usa la geometría real: lo que está sobre el plano es un objeto. Barato y sin entrenar.</td><td>Supone una mesa plana y una cámara fija.</td></tr>
+<tr><td><b>FastSAM-x</b></td><td>Máscaras de todos los objetos.</td><td>SAM / SAM 2, Mask R-CNN, U²-Net.</td><td>Mucho más rápido que SAM y no necesita clases fijas. En GraspNet dio el menor Chamfer-L1 sobre la superficie visible (10.343 ± 1.957 mm) frente a geométrico, U²-Net, U²-NetP y FastSAM-s.</td><td>También corta la persona y el brazo como «objetos».</td></tr>
+<tr><td><b>Grounding caja → instancia</b></td><td>Elegir la máscara del objeto que pidió el VLM.</td><td>Pedir al VLM la máscara directamente.</td><td>Combina lo bueno de cada uno: el VLM entiende el texto y FastSAM da bordes precisos. Detecta casos ambiguos.</td><td>Si dos máscaras se parecen mucho, no elige ninguna.</td></tr>
+<tr><td><b>SuperFlex</b></td><td>Convertir la nube parcial en ≤ 16 superquadrics deformables.</td><td>Ajuste por optimización (EMS), SuperDec (solo rígidas), nubes de puntos crudas.</td><td>Una pasada de red (rápido), describe también la parte oculta y modela objetos curvos o que se estrechan.</td><td>Entrenado con objetos completos: hay que «cerrar» la nube parcial con piso y paredes.</td></tr>
+<tr><td><b>Superquadrics como entrada</b></td><td>Dar la forma 3D a la política en pocos números.</td><td>Nube de puntos (PointVLA), mapa de profundidad, vóxeles.</td><td>Compacto (16 × 22 números frente a miles de puntos), sin depender del punto de vista, y con la parte oculta.</td><td>Si el ajuste es malo, la política recibe una forma mala.</td></tr>
+<tr><td><b>DINOv2 congelado</b></td><td>Convertir la imagen en tokens con buen sentido espacial.</td><td>ResNet o ViT entrenado desde cero, CLIP, SigLIP.</td><td>Rasgos de alta calidad sin entrenar; menos memoria y menos datos. Es lo que usa DexGraspVLA.</td><td>Imagen de 518 × 518 → 1369 tokens: costo alto de atención.</td></tr>
+<tr><td><b>Codificador de máscara</b></td><td>Decirle a la política cuál es el objeto objetivo.</td><td>Recortar la imagen; dibujar la caja sobre la imagen.</td><td>La máscara se une parche por parche con la imagen: la política ve la escena completa y sabe cuál es el objetivo.</td><td>Depende de la máscara del grounding.</td></tr>
+<tr><td><b>Experto de difusión (RDT, 12 bloques)</b></td><td>Generar 64 acciones condicionadas en la observación.</td><td>Regresión directa (MSE), acciones como tokens (RT-2, OpenVLA), flow matching (π0).</td><td>Representa varias soluciones válidas; fragmentos de 64 acciones dan movimientos suaves. Misma arquitectura que DexGraspVLA, con salida idéntica comprobada.</td><td>16 pasos de red por fragmento; necesita muchas demostraciones.</td></tr>
+<tr><td><b>Atención cruzada a la condición</b></td><td>Unir acciones y observación.</td><td>Concatenar todo en un solo transformer; FiLM global.</td><td>Las acciones eligen qué parches mirar; el costo crece solo con el número de acciones.</td><td>—</td></tr>
+<tr><td><b>Inyector con salida en cero</b></td><td>Agregar la forma 3D sin romper la base.</td><td>Concatenar los rasgos a la condición y reentrenar todo.</td><td>Al inicio el modelo es exactamente la base. Se entrena solo el inyector (15.4 M parámetros) con la base congelada, así las tres variantes comparten la misma base y la comparación es justa.</td><td>Dónde inyectar no está decidido (9–12 falló la prueba sintética).</td></tr>
+<tr><td><b>Codificador SQ con máximo</b></td><td>Resumir un número variable de primitivas.</td><td>Promedio, atención entre primitivas.</td><td>No depende del orden ni del relleno; muy pequeño (0.17 M).</td><td>Pierde relaciones finas entre primitivas.</td></tr>
+<tr><td><b>Rasgos 6D y (cos, sin)</b></td><td>Números estables para la red.</td><td>Cuaternión, ángulos de Euler.</td><td>Sin saltos ni ambigüedad de signo; la variante rígida es la deformable con ceros.</td><td>Escalas de posición y tamaño aún provisionales.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="sesiones">6. Auditoría de las sesiones</h2>
+<p>Se revisaron las 16 transcripciones de Claude Code del proyecto (7 al 17 de diciembre), el registro de sesiones, git y los archivos que escribieron. Se envió una pregunta de solo lectura a la única sesión activa (calibración) y respondió en minutos. El detalle completo, con la evidencia de cada afirmación, está en <a href="SESSION_AUDIT_2026-12-17.md">SESSION_AUDIT_2026-12-17.md</a>.</p>
+<table>
+<tr><th>#</th><th>Sesión</th><th>Fechas</th><th>Propósito</th><th>Qué se probó</th><th>Qué se logró</th><th>Estado / bloqueo</th></tr>
+<tr><td>1</td><td><code>2799a7fa</code></td><td>7–8 dic</td><td>O3: copiar SuperFlex dentro de <code>dsqvla/decomposition</code> y borrar el repo original.</td><td>Paridad con el original (GPU ≤ 2.8e-5), 5/5 errores sembrados detectados.</td><td>SuperFlex copiado y limpio; 2 GIF para el README.</td><td><span class="tag t-ok">terminada</span> El GIF de tarea tiene fines de paso puestos a mano.</td></tr>
+<tr><td>2</td><td><code>c19e8d8c</code></td><td>10 dic</td><td>Primer intento del estudio de PointVLA.</td><td>—</td><td>Nada (interrumpida a los 2 s).</td><td><span class="tag t-plan">sin trabajo</span></td></tr>
+<tr><td>3</td><td><code>78b5e15d</code></td><td>11 dic</td><td>Segundo intento del mismo estudio.</td><td>—</td><td>Nada (interrumpida a los 2 s).</td><td><span class="tag t-plan">sin trabajo</span></td></tr>
+<tr><td>4</td><td><code>3187ad8d</code></td><td>11–14 dic</td><td>Factibilidad de inyectar superquadrics en el experto (como PointVLA); plan de entrenar el VLM (fase V).</td><td>Solo análisis (sin GPU).</td><td>Informe de factibilidad: «factible»; plan de fase V.</td><td><span class="tag t-no">abierta</span> El texto de la fase V se perdió del informe (H1).</td></tr>
+<tr><td>5</td><td><code>93957d2a</code></td><td>14 dic</td><td>O4: plan y construcción del experto, inyector y bloques.</td><td>232 pruebas; prueba sintética.</td><td>Código O4 (continuado por la #6).</td><td><span class="tag t-plan">reemplazada por #6</span></td></tr>
+<tr><td>6</td><td><code>fee29daa</code></td><td>14 dic</td><td>Terminar O4, revisión R4, documentos, página de arquitectura.</td><td>Salida idéntica a DexGraspVLA; prueba de geometría; 236 pruebas.</td><td>O4 aceptado con límites; página de 24 diagramas.</td><td><span class="tag t-ok">terminada</span> Ya en <code>main</code> (<code>c4174b8</code>).</td></tr>
+<tr><td>7</td><td><code>0a2c9007</code></td><td>13 dic</td><td>Arreglar <code>hello_world.py</code> de Genesis.</td><td>El script corre hasta el final.</td><td>2 bugs corregidos.</td><td><span class="tag t-ok">terminada</span> Aún no hay entorno Genesis del proyecto.</td></tr>
+<tr><td>8</td><td><code>b72eca03</code></td><td>15 dic</td><td>Auditoría (primer intento).</td><td>—</td><td>Nada; se detuvo para no chocar con la #9.</td><td><span class="tag t-plan">sin trabajo</span></td></tr>
+<tr><td>9</td><td><code>e9259d65</code></td><td>15 dic</td><td>Auditoría A; plan de entrenamiento O7–O8 (PLAN-DSQ-05); revisión del primer episodio de teleoperación.</td><td>236 pruebas; 718 pasos del episodio, 20 Hz.</td><td>Auditoría A; plan v1.2 (propuesto); errores del grabador encontrados.</td><td><span class="tag t-part">en espera</span> Plan sin aprobar (D30–D40).</td></tr>
+<tr><td>10</td><td><code>139113f3</code></td><td>15–16 dic</td><td>Auditoría B; plan de calibración O9–O10 (PLAN-DSQ-06).</td><td>Ver #12.</td><td>Auditoría B; plan v1.3 aprobado.</td><td><span class="tag t-part">continuada en #11 y #12</span></td></tr>
+<tr><td>11</td><td><code>01c98b76</code></td><td>16 dic</td><td>Copia (fork) de #10: preguntas sobre el código del grabador.</td><td>—</td><td>Prompt para analizar el grabador (código confidencial).</td><td><span class="tag t-ok">terminada</span></td></tr>
+<tr><td>12</td><td><code>9c8c604f</code></td><td>15–17 dic</td><td>Calibración: herramientas fuera de línea (W9.1) y de captura (W9.2).</td><td>71 pruebas de calibración (re-corridas hoy); recuperación sintética ≤ 2 mm / 0.2°; 6/6 y 7/7 errores sembrados detectados.</td><td>Herramientas, estaciones, página de estaciones; respaldo para OpenCV 4.2.</td><td><span class="tag t-no">activa, bloqueada</span> «Connection to FCI refused» en la PC del laboratorio.</td></tr>
+<tr><td>13</td><td><code>4ce1a7ae</code></td><td>16 dic</td><td>Guardar la nube que usa SuperFlex.</td><td>—</td><td>Nada: error de certificado TLS de la red.</td><td><span class="tag t-plan">sin trabajo</span></td></tr>
+<tr><td>14</td><td><code>81a96f57</code></td><td>16 dic</td><td>Mismo pedido: guardar la nube de entrada de SuperFlex.</td><td>238 pruebas (2 nuevas).</td><td>Cada cuadro guardado incluye <code>sf_inputNN.npz</code> y <code>.ply</code>.</td><td><span class="tag t-ok">terminada</span> Ya en <code>main</code>.</td></tr>
+<tr><td>15</td><td><code>dbb60d18</code></td><td>17 dic</td><td>Cómo pasar 16 commits de la rama de calibración a <code>main</code>.</td><td>—</td><td>Instrucciones de <code>git reset --soft</code>; el dueño hizo <code>c4174b8</code>.</td><td><span class="tag t-ok">terminada</span></td></tr>
+<tr><td>16</td><td><code>8ca3651d</code></td><td>17 dic</td><td>Esta auditoría.</td><td>Pruebas, git, código.</td><td>Este informe y el archivo Markdown.</td><td>—</td></tr>
+</table>
+<p>Las sesiones 4 → 5 → 6 son una sola línea de trabajo (cada una es copia de la anterior). Lo mismo pasa con 10 → 11 → 12. Las sesiones 2, 3, 5, 8 y 13 no tienen trabajo propio y se pueden archivar.</p>
+
+<!-- ============================================================ -->
+<h2 id="hallazgos">7. Hallazgos</h2>
+<p>Los hallazgos de las auditorías A y B (F1–F17) se volvieron a revisar. Aquí se numeran como H para no confundirlos. La correspondencia está en el archivo Markdown.</p>
+<table>
+<tr><th>ID</th><th>Hallazgo e impacto</th><th>Evidencia</th><th>Etiqueta</th></tr>
+<tr><td>H1</td><td><b>La fase V (entrenar el VLM) sigue perdida</b> del informe de factibilidad. Solo existe en la transcripción <code>3187ad8d</code>.</td><td>0 coincidencias de «QLoRA» o «FailBench» en el informe.</td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H2</td><td><b>Resuelto: O4 ya está en <code>main</code> y publicado.</b> Antes estaba solo en una rama local (F4). El contenido de <code>o4-sq-policy</code> y <code>o9-o10-calibration</code> está en <code>c4174b8</code> (aplastado en un commit). <code>main</code> es más nuevo en 5 archivos (la nube de SuperFlex).</td><td><code>git diff</code> entre ramas; <code>origin/main</code> = <code>c4174b8</code>.</td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H3</td><td><b>La política no está conectada al lazo en vivo.</b> <code>inference.py</code> no importa <code>dsqvla.policy</code>. Falta el adaptador: 640 × 480 → 518 × 518, BGR → RGB, superquadrics → rasgos, estado del robot.</td><td>Lectura del código.</td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H4</td><td><b>La política no tiene datos para entrenar.</b> Hay un solo episodio de teleoperación revisado (718 pasos); se planean unos 70. No hay demostraciones de Genesis.</td><td>Auditorías A y B; <code>vla_training/</code>.</td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H5</td><td><b>El «terminado» del VLM no es confiable</b> y no está medido: marca un paso como hecho cuando el cubo aún está en el aire, y los planes de colocar no tienen paso de soltar.</td><td>Sesiones 1 y 4.</td><td><code>AUTO-REPORTADO</code></td></tr>
+<tr><td>H6</td><td><b>Falta un espacio en la pregunta de «terminado»</b>: el texto queda «…by some distance.Disappearance alone…».</td><td><a href="planner/dsqvla_planner.py">dsqvla_planner.py:178–179</a></td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H7</td><td><b>Bloques de inyección provisionales</b>: el valor por defecto (9–12) es el que falló la prueba sintética.</td><td><a href="policy/config.yaml">policy/config.yaml</a></td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H8</td><td><b>Calibración bloqueada en el laboratorio</b>: «libfranka: Connection to FCI refused». Además falta confirmar el tamaño del tablero (24 o 42 mm): hay un cambio sin commit en <code>STATION_PLAN.html</code>.</td><td>Respuesta de la sesión #12; <code>git status</code>.</td><td><code>AUTO-REPORTADO</code> / <code>CONFIRMADO</code></td></tr>
+<tr><td>H9</td><td><b>El protocolo de tesis no es consistente</b>: la etapa 3 hace DPPO en Isaac Sim, pero la etapa 2 usa Genesis; el error de colocar es 1 cm en la sección 3 y 3 cm en la etapa 2.</td><td><code>thesis_protocol_context.md</code></td><td><code>CONFIRMADO</code></td></tr>
+<tr><td>H10</td><td><b>Etapa 1 incompleta</b>: hay métricas de la superficie visible (Chamfer, F-score) en GraspNet, pero no la comparación rígida vs deformable contra las mallas de referencia.</td><td><code>docs/metrics_sq/README.md</code> (sin IoU de ocupación).</td><td><code>RESPALDADO</code></td></tr>
+<tr><td>H11</td><td><b>Datos del grabador</b>: etiquetas de cámara cambiadas, extrínsecos nulos, profundidad inválida guardada como ≈ 65 m (valor negativo que se envolvió en uint16).</td><td>Auditoría B (F11–F13).</td><td><code>RESPALDADO</code></td></tr>
+<tr><td>H12</td><td><b>Carpetas temporales sobrantes</b>: <code>~/arch_prof/</code> y <code>~/snap/firefox/common/dsqvla-gif-profile/</code>.</td><td><code>ls</code></td><td><code>CONFIRMADO</code></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="trabajo">8. Trabajo hecho y trabajo por hacer</h2>
+
+<h3>8.1 Trabajo hecho</h3>
+<table>
+<tr><th>Área</th><th>Trabajo</th><th>Resultado medido</th><th>Evidencia</th><th>Estado</th></tr>
+<tr><td>Datos</td><td>20 grabaciones RGB-D guiadas a mano (10 levantar, 10 tomar y colocar)</td><td>≈ 30 fps, ≈ 89 % de píxeles con profundidad válida</td><td>THESIS_RESULTS §1</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Percepción</td><td>Superquadrics rígidas y deformables de las 20 grabaciones</td><td>2,206 cuadros, 0 ajustes fallidos</td><td>THESIS_RESULTS §2</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Percepción</td><td>Comparación de segmentación en GraspNet (escenas 90–99)</td><td>FastSAM-x: Chamfer-L1 visible 10.343 ± 1.957 mm (mejor de 5)</td><td><code>docs/metrics_sq/</code></td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Datos</td><td>Separación desarrollo / prueba y etiquetas</td><td>12 / 8 grabaciones; 150 casos útiles (385 imágenes)</td><td>THESIS_RESULTS §3</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Planificador</td><td>Encontrar objetos con el VLM sin ajustar</td><td>248 / 385 = 64 % (levantar 71 %, colocar 38 %); 2.1 s mediana</td><td>THESIS_RESULTS §4</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Grounding</td><td>Caja → forma 3D correcta</td><td>33 cuadros, 0 confusiones</td><td>THESIS_RESULTS §5</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Software</td><td>Revisión del código de <code>dsqvla</code> (O1)</td><td>1 bug serio corregido; 16 → 0 avisos de lint</td><td>THESIS_RESULTS §7</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Percepción</td><td>SuperFlex copiado dentro de <code>dsqvla</code> (O3)</td><td>Mismas salidas (≤ 1.1e-5), misma velocidad</td><td>THESIS_RESULTS §8</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Política</td><td>Experto de acción, codificador de observación, inyector, difusión (O4)</td><td>Salida idéntica a DexGraspVLA; inyector pasa en bloques 1–4 y 5–8</td><td>THESIS_RESULTS §9; revisión R4</td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Percepción</td><td>Guardar la nube exacta que recibe SuperFlex</td><td>2 pruebas nuevas</td><td><code>c4174b8</code></td><td><span class="tag t-ok">hecho</span></td></tr>
+<tr><td>Calibración</td><td>Herramientas fuera de línea y de captura (W9.1, W9.2), 62 estaciones planeadas</td><td>Sintético ≤ 2 mm / 0.2°; precisión prevista 0.24 mm (cabeza), 0.26 mm (muñeca)</td><td>PLAN-DSQ-06; sesión #12</td><td><span class="tag t-part">código hecho; falta capturar</span></td></tr>
+<tr><td>Planes</td><td>Factibilidad del inyector; plan de entrenamiento O7–O8</td><td>—</td><td>FEASIBILITY_SQ_INJECTION; PLAN-DSQ-05</td><td><span class="tag t-part">plan propuesto</span></td></tr>
+<tr><td>Pruebas</td><td>Suite completa</td><td>236 pasan, 2 se omiten (hoy)</td><td>§8.3</td><td><span class="tag t-ok">hecho</span></td></tr>
+</table>
+
+<h3>8.2 Trabajo por hacer (en orden de dependencia)</h3>
+<table>
+<tr><th>#</th><th>Trabajo</th><th>Para qué</th><th>Depende de</th><th>Bloqueo actual</th><th>Dónde corre</th></tr>
+<tr><td>1</td><td>Resolver «Connection to FCI refused» y hacer la prueba de 3 estaciones</td><td>Poder capturar la calibración</td><td>—</td><td><span class="tag t-no">bloqueado</span> configuración de red / Desk</td><td>Laboratorio</td></tr>
+<tr><td>2</td><td>Calibrar la cámara fija (O9) y la de muñeca (O10)</td><td>Copiar la cámara en Genesis; superquadrics en el sistema del robot</td><td>1; tamaño del tablero</td><td>Decisiones del dueño</td><td>Laboratorio</td></tr>
+<tr><td>3</td><td>Corregir el grabador (cámaras, profundidad inválida = 0, quitar cámara lateral) y grabar ≈ 70 episodios</td><td>Demostraciones reales con acciones</td><td>2</td><td>Código confidencial fuera del repo</td><td>Laboratorio</td></tr>
+<tr><td>4</td><td>Entorno Genesis: Franka, mesa, 3–5 objetos, cámara igual a la D435, criterio de éxito automático</td><td>Demostraciones en simulación y evaluación (etapas 2 y 4)</td><td>2</td><td>Sin plan todavía</td><td>Local</td></tr>
+<tr><td>5</td><td>Adaptador lazo en vivo → política (imagen, máscara, estado, rasgos SQ)</td><td>Usar la política con la percepción real</td><td>—</td><td>Ninguno</td><td>Local</td></tr>
+<tr><td>6</td><td>Aprobar PLAN-DSQ-05 (D30–D40) y el presupuesto de nube</td><td>Empezar a entrenar</td><td>—</td><td>Decisión del dueño</td><td>—</td></tr>
+<tr><td>7</td><td>Entrenar la política base (dos etapas, como DexVLA)</td><td>Base congelada para las tres variantes</td><td>3 o 4, 5, 6</td><td>Sin datos</td><td>Nube (GPU)</td></tr>
+<tr><td>8</td><td>Prueba de «saltar bloques» con la base entrenada; fijar <code>start_block</code></td><td>Decidir dónde inyectar (H7)</td><td>7</td><td>—</td><td>Local</td></tr>
+<tr><td>9</td><td>Entrenar el inyector rígido y el deformable, 3 semillas cada uno</td><td>Variantes 2 y 3</td><td>8</td><td>—</td><td>Nube</td></tr>
+<tr><td>10</td><td>Medir el VLM sin ajustar (60 episodios), corregir planes y la pregunta de «terminado» (H5, H6); fase V si hace falta</td><td>Que el planificador no termine pasos antes de tiempo</td><td>H1 (recuperar fase V)</td><td>—</td><td>Local / nube</td></tr>
+<tr><td>11</td><td>DPPO en simulación (definir Genesis o Isaac Sim, H9)</td><td>Etapa 3, segunda parte</td><td>9</td><td>Decisión del dueño</td><td>Nube</td></tr>
+<tr><td>12</td><td>Evaluar 30 ensayos por condición en simulación</td><td>Probar la hipótesis</td><td>4, 9 (11)</td><td>—</td><td>Local</td></tr>
+<tr><td>13</td><td>Validar 20 ensayos por condición en el Franka</td><td>Objetivo específico 4</td><td>12</td><td>Falta el control del robot en <code>dsqvla</code></td><td>Laboratorio</td></tr>
+<tr><td>14</td><td>Completar la etapa 1: rígida vs deformable contra las mallas de GraspNet</td><td>Objetivo específico 1</td><td>—</td><td>Ninguno</td><td>Local</td></tr>
+</table>
+
+<h3>8.3 Comprobaciones hechas hoy</h3>
+<table>
+<tr><th>Comprobación</th><th>Resultado</th></tr>
+<tr><td><code>pytest dsqvla/tests</code> (en <code>main</code>, <code>c4174b8</code>)</td><td class="num">225 pasan, 2 se omiten</td></tr>
+<tr><td><code>pytest scripts/tests</code></td><td class="num">11 pasan</td></tr>
+<tr><td><code>pytest scripts/calibration/tests</code> con su propio entorno</td><td class="num">71 pasan (con <code>env -u PYTHONPATH</code>, para no cargar el plugin de pytest de ROS)</td></tr>
+<tr><td><code>git rev-list --count origin/main..main</code></td><td class="num">0 (todo publicado)</td></tr>
+<tr><td>Parámetros contados con el código</td><td>Experto 128.8 M; inyector 9–12: 15.4 M; codificador SQ 0.17 M</td></tr>
+<tr><td>Memoria de GPU usada</td><td class="num">15 MiB de 12,282 MiB (libre)</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="decisiones">9. Decisiones pendientes del dueño</h2>
+<ol>
+  <li>¿Cuál es la causa de «Connection to FCI refused»? ¿El tablero de la mesa tiene cuadros de 24 o de 42 mm? ¿En Desk se usa «None» o «User defined» con la masa de la placa?</li>
+  <li>¿Se aprueba PLAN-DSQ-05 (decisiones D30–D40) y con qué límite de gasto en la nube?</li>
+  <li>¿Se recupera la fase V en el informe de factibilidad desde la transcripción <code>3187ad8d</code> (H1)?</li>
+  <li>¿DPPO en Genesis o en Isaac Sim? ¿El error de colocar es 1 cm o 3 cm (H9)?</li>
+  <li>¿Se abre un plan para el entorno Genesis (trabajo 4), que hoy es el camino crítico junto con la calibración?</li>
+  <li>¿Se archivan las sesiones 2, 3, 5, 8 y 13, y se borran las carpetas temporales de H12?</li>
+</ol>
+
+<p class="meta">Este informe solo lee el código y las transcripciones; no cambió nada fuera de los dos archivos que entrega. Fuentes: código en <code>dsqvla/</code>, <code>docs/thesis_evidence/THESIS_RESULTS.html</code>, auditorías A y B, PLAN-DSQ-04/05/06 y la respuesta de la sesión de calibración del 2026-12-17.</p>
+</main>
+</body>
+</html>
