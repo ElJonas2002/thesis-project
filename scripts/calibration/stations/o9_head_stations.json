@@ -1,0 +1,700 @@
+{
+ "plan": "PLAN-DSQ-06",
+ "setup": "eye_to_hand",
+ "board": {
+  "squares_x": 6,
+  "squares_y": 4,
+  "square_m": 0.03,
+  "marker_m": 0.0225,
+  "dictionary": "4X4_100",
+  "legacy_pattern": false,
+  "first_id": 50
+ },
+ "created": "2026-12-16T00:33:49-06:00",
+ "note": "Geometry assumed (head camera pose, wrist mount). Match the camera view; the joint angles are a hint only, never a command.",
+ "stations": [
+  {
+   "id": "S01",
+   "role": "fit",
+   "instruction": "Board centre at 30 % across, 42 % down the head image, about 0.92 m from the camera. Tilted 28\u00b0 to the camera, its right edge farther away. Long edge at +21\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.959,
+    "image_u": 0.3,
+    "image_v": 0.423,
+    "tilt_deg": 33.354,
+    "tilt_azimuth_deg": 335.656,
+    "roll_deg": 23.491
+   },
+   "q_hint_deg": [
+    -24.1,
+    8.5,
+    -14.6,
+    -133.1,
+    105.5,
+    105.8,
+    93.3
+   ]
+  },
+  {
+   "id": "S02",
+   "role": "fit",
+   "instruction": "Board centre at 46 % across, 37 % down the head image, about 0.68 m from the camera. Tilted 40\u00b0 to the camera, its lower right edge farther away. Long edge at +50\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.685,
+    "image_u": 0.46,
+    "image_v": 0.371,
+    "tilt_deg": 43.631,
+    "tilt_azimuth_deg": 294.814,
+    "roll_deg": 39.823
+   },
+   "q_hint_deg": [
+    -8.7,
+    11.6,
+    1.8,
+    -109.7,
+    113.8,
+    120.1,
+    89.4
+   ]
+  },
+  {
+   "id": "S03",
+   "role": "fit",
+   "instruction": "Board centre at 44 % across, 35 % down the head image, about 0.71 m from the camera. Tilted 27\u00b0 to the camera, its upper right edge farther away. Long edge at -28\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.719,
+    "image_u": 0.442,
+    "image_v": 0.35,
+    "tilt_deg": 34.156,
+    "tilt_azimuth_deg": 292.65,
+    "roll_deg": -24.902
+   },
+   "q_hint_deg": [
+    -9.6,
+    6.7,
+    -0.1,
+    -117.6,
+    122.3,
+    117.1,
+    147.8
+   ]
+  },
+  {
+   "id": "S04",
+   "role": "fit",
+   "instruction": "Board centre at 54 % across, 69 % down the head image, about 0.70 m from the camera. Tilted 34\u00b0 to the camera, its upper right edge farther away. Long edge at -64\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.709,
+    "image_u": 0.537,
+    "image_v": 0.685,
+    "tilt_deg": 40.497,
+    "tilt_azimuth_deg": 270.201,
+    "roll_deg": -59.586
+   },
+   "q_hint_deg": [
+    -27.4,
+    44.6,
+    31.0,
+    -96.0,
+    122.5,
+    101.4,
+    145.8
+   ]
+  },
+  {
+   "id": "S05",
+   "role": "fit",
+   "instruction": "Board centre at 56 % across, 55 % down the head image, about 0.95 m from the camera. Tilted 35\u00b0 to the camera, its upper right edge farther away. Long edge at -43\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.955,
+    "image_u": 0.555,
+    "image_v": 0.554,
+    "tilt_deg": 39.841,
+    "tilt_azimuth_deg": 240.449,
+    "roll_deg": -41.943
+   },
+   "q_hint_deg": [
+    -34.4,
+    35.6,
+    26.8,
+    -140.0,
+    117.0,
+    61.2,
+    99.7
+   ]
+  },
+  {
+   "id": "S06",
+   "role": "holdout",
+   "instruction": "Board centre at 35 % across, 40 % down the head image, about 1.07 m from the camera. Tilted 23\u00b0 to the camera, its right edge farther away. Long edge at -11\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.1,
+    "image_u": 0.352,
+    "image_v": 0.403,
+    "tilt_deg": 24.243,
+    "tilt_azimuth_deg": 217.459,
+    "roll_deg": -16.272
+   },
+   "q_hint_deg": [
+    -49.6,
+    23.2,
+    -8.3,
+    -144.9,
+    94.9,
+    43.9,
+    102.7
+   ]
+  },
+  {
+   "id": "S07",
+   "role": "fit",
+   "instruction": "Board centre at 30 % across, 47 % down the head image, about 1.06 m from the camera. Tilted 38\u00b0 to the camera, its lower right edge farther away. Long edge at -39\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.098,
+    "image_u": 0.302,
+    "image_v": 0.465,
+    "tilt_deg": 39.768,
+    "tilt_azimuth_deg": 319.427,
+    "roll_deg": -41.233
+   },
+   "q_hint_deg": [
+    -37.4,
+    19.3,
+    -16.3,
+    -134.4,
+    86.3,
+    88.7,
+    144.2
+   ]
+  },
+  {
+   "id": "S08",
+   "role": "fit",
+   "instruction": "Board centre at 36 % across, 32 % down the head image, about 0.89 m from the camera. Tilted 27\u00b0 to the camera, its upper right edge farther away. Long edge at -47\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.91,
+    "image_u": 0.361,
+    "image_v": 0.321,
+    "tilt_deg": 31.605,
+    "tilt_azimuth_deg": 221.245,
+    "roll_deg": -50.464
+   },
+   "q_hint_deg": [
+    -28.0,
+    6.4,
+    -8.3,
+    -140.8,
+    121.1,
+    58.6,
+    155.9
+   ]
+  },
+  {
+   "id": "S09",
+   "role": "fit",
+   "instruction": "Board centre at 54 % across, 31 % down the head image, about 0.84 m from the camera. Tilted 39\u00b0 to the camera, its right edge farther away. Long edge at +14\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.848,
+    "image_u": 0.539,
+    "image_v": 0.305,
+    "tilt_deg": 42.319,
+    "tilt_azimuth_deg": 253.973,
+    "roll_deg": 4.92
+   },
+   "q_hint_deg": [
+    6.4,
+    -9.0,
+    -10.6,
+    -147.4,
+    135.4,
+    90.8,
+    95.4
+   ]
+  },
+  {
+   "id": "S10",
+   "role": "fit",
+   "instruction": "Board centre at 31 % across, 62 % down the head image, about 1.01 m from the camera. Tilted 23\u00b0 to the camera, its lower left edge farther away. Long edge at +53\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.049,
+    "image_u": 0.305,
+    "image_v": 0.618,
+    "tilt_deg": 26.065,
+    "tilt_azimuth_deg": 53.011,
+    "roll_deg": 54.024
+   },
+   "q_hint_deg": [
+    -48.2,
+    38.1,
+    8.9,
+    -129.7,
+    141.4,
+    81.8,
+    41.8
+   ]
+  },
+  {
+   "id": "S11",
+   "role": "fit",
+   "instruction": "Board centre at 61 % across, 62 % down the head image, about 0.85 m from the camera. Tilted 38\u00b0 to the camera, its top edge farther away. Long edge at +5\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.864,
+    "image_u": 0.608,
+    "image_v": 0.619,
+    "tilt_deg": 37.363,
+    "tilt_azimuth_deg": 215.295,
+    "roll_deg": -2.89
+   },
+   "q_hint_deg": [
+    -33.6,
+    54.4,
+    39.9,
+    -118.2,
+    122.1,
+    59.6,
+    51.0
+   ]
+  },
+  {
+   "id": "S12",
+   "role": "holdout",
+   "instruction": "Board centre at 37 % across, 64 % down the head image, about 0.73 m from the camera. Tilted 41\u00b0 to the camera, its upper right edge farther away. Long edge at +52\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.75,
+    "image_u": 0.368,
+    "image_v": 0.638,
+    "tilt_deg": 38.237,
+    "tilt_azimuth_deg": 245.047,
+    "roll_deg": 48.234
+   },
+   "q_hint_deg": [
+    -37.8,
+    49.2,
+    22.8,
+    -89.5,
+    106.2,
+    75.0,
+    48.1
+   ]
+  },
+  {
+   "id": "S13",
+   "role": "fit",
+   "instruction": "Board centre at 32 % across, 62 % down the head image, about 0.94 m from the camera. Tilted 42\u00b0 to the camera, its right edge farther away. Long edge at +10\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.971,
+    "image_u": 0.325,
+    "image_v": 0.624,
+    "tilt_deg": 41.371,
+    "tilt_azimuth_deg": 210.697,
+    "roll_deg": 3.61
+   },
+   "q_hint_deg": [
+    -54.6,
+    60.9,
+    20.4,
+    -98.3,
+    91.6,
+    43.7,
+    78.0
+   ]
+  },
+  {
+   "id": "S14",
+   "role": "fit",
+   "instruction": "Board centre at 70 % across, 48 % down the head image, about 0.98 m from the camera. Tilted 39\u00b0 to the camera, its upper left edge farther away. Long edge at -47\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.01,
+    "image_u": 0.699,
+    "image_v": 0.484,
+    "tilt_deg": 38.092,
+    "tilt_azimuth_deg": 154.168,
+    "roll_deg": -54.014
+   },
+   "q_hint_deg": [
+    -28.0,
+    81.0,
+    56.3,
+    -126.4,
+    106.0,
+    30.3,
+    50.6
+   ]
+  },
+  {
+   "id": "S15",
+   "role": "fit",
+   "instruction": "Board centre at 54 % across, 52 % down the head image, about 1.10 m from the camera. Tilted 31\u00b0 to the camera, its left edge farther away. Long edge at +15\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.104,
+    "image_u": 0.54,
+    "image_v": 0.516,
+    "tilt_deg": 26.867,
+    "tilt_azimuth_deg": 166.069,
+    "roll_deg": 19.122
+   },
+   "q_hint_deg": [
+    -46.1,
+    62.3,
+    25.8,
+    -149.8,
+    99.3,
+    30.1,
+    7.5
+   ]
+  },
+  {
+   "id": "S16",
+   "role": "fit",
+   "instruction": "Board centre at 58 % across, 40 % down the head image, about 1.12 m from the camera. Tilted 41\u00b0 to the camera, its upper right edge farther away. Long edge at -51\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.129,
+    "image_u": 0.583,
+    "image_v": 0.401,
+    "tilt_deg": 42.829,
+    "tilt_azimuth_deg": 188.518,
+    "roll_deg": -59.695
+   },
+   "q_hint_deg": [
+    -22.9,
+    45.5,
+    19.8,
+    -158.3,
+    84.9,
+    18.2,
+    59.5
+   ]
+  },
+  {
+   "id": "S17",
+   "role": "fit",
+   "instruction": "Board centre at 64 % across, 57 % down the head image, about 1.07 m from the camera. Tilted 28\u00b0 to the camera, its lower left edge farther away. Long edge at -46\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.09,
+    "image_u": 0.638,
+    "image_v": 0.571,
+    "tilt_deg": 26.138,
+    "tilt_azimuth_deg": 1.08,
+    "roll_deg": -48.334
+   },
+   "q_hint_deg": [
+    -58.1,
+    87.4,
+    54.0,
+    -152.6,
+    144.6,
+    72.7,
+    70.5
+   ]
+  },
+  {
+   "id": "S18",
+   "role": "holdout",
+   "instruction": "Board centre at 44 % across, 61 % down the head image, about 0.80 m from the camera. Tilted 49\u00b0 to the camera, its upper left edge farther away. Long edge at -62\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.807,
+    "image_u": 0.437,
+    "image_v": 0.612,
+    "tilt_deg": 44.724,
+    "tilt_azimuth_deg": 100.614,
+    "roll_deg": -54.725
+   },
+   "q_hint_deg": [
+    -69.5,
+    81.6,
+    71.6,
+    -120.1,
+    146.6,
+    74.8,
+    99.6
+   ]
+  },
+  {
+   "id": "S19",
+   "role": "fit",
+   "instruction": "Board centre at 66 % across, 33 % down the head image, about 0.66 m from the camera. Tilted 33\u00b0 to the camera, its upper left edge farther away. Long edge at -39\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.678,
+    "image_u": 0.656,
+    "image_v": 0.327,
+    "tilt_deg": 30.803,
+    "tilt_azimuth_deg": 160.118,
+    "roll_deg": -41.124
+   },
+   "q_hint_deg": [
+    -48.4,
+    65.1,
+    84.1,
+    -110.1,
+    152.6,
+    80.9,
+    71.1
+   ]
+  },
+  {
+   "id": "S20",
+   "role": "fit",
+   "instruction": "Board centre at 67 % across, 70 % down the head image, about 0.70 m from the camera. Tilted 36\u00b0 to the camera, its left edge farther away. Long edge at -7\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.727,
+    "image_u": 0.669,
+    "image_v": 0.696,
+    "tilt_deg": 29.418,
+    "tilt_azimuth_deg": 103.59,
+    "roll_deg": -3.6
+   },
+   "q_hint_deg": [
+    -28.9,
+    88.1,
+    74.5,
+    -88.5,
+    149.5,
+    65.6,
+    37.5
+   ]
+  },
+  {
+   "id": "S21",
+   "role": "fit",
+   "instruction": "Board centre at 56 % across, 46 % down the head image, about 0.72 m from the camera. Tilted 47\u00b0 to the camera, its upper left edge farther away. Long edge at +43\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.721,
+    "image_u": 0.557,
+    "image_v": 0.464,
+    "tilt_deg": 41.882,
+    "tilt_azimuth_deg": 145.242,
+    "roll_deg": 49.763
+   },
+   "q_hint_deg": [
+    -48.0,
+    56.7,
+    65.9,
+    -115.0,
+    154.8,
+    57.3,
+    -1.5
+   ]
+  },
+  {
+   "id": "S22",
+   "role": "fit",
+   "instruction": "Board centre at 69 % across, 57 % down the head image, about 0.78 m from the camera. Tilted 35\u00b0 to the camera, its upper right edge farther away. Long edge at +54\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.805,
+    "image_u": 0.694,
+    "image_v": 0.568,
+    "tilt_deg": 31.459,
+    "tilt_azimuth_deg": 236.121,
+    "roll_deg": 54.625
+   },
+   "q_hint_deg": [
+    -17.4,
+    38.8,
+    37.3,
+    -117.4,
+    156.3,
+    74.2,
+    4.6
+   ]
+  },
+  {
+   "id": "S23",
+   "role": "fit",
+   "instruction": "Board centre at 69 % across, 43 % down the head image, about 0.87 m from the camera. Tilted 39\u00b0 to the camera, its upper left edge farther away. Long edge at +42\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.903,
+    "image_u": 0.692,
+    "image_v": 0.427,
+    "tilt_deg": 36.342,
+    "tilt_azimuth_deg": 99.262,
+    "roll_deg": 40.423
+   },
+   "q_hint_deg": [
+    -38.3,
+    92.0,
+    80.0,
+    -131.8,
+    141.2,
+    35.8,
+    -36.3
+   ]
+  },
+  {
+   "id": "S24",
+   "role": "holdout",
+   "instruction": "Board centre at 69 % across, 39 % down the head image, about 0.68 m from the camera. Tilted 41\u00b0 to the camera, its lower left edge farther away. Long edge at +32\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.705,
+    "image_u": 0.689,
+    "image_v": 0.394,
+    "tilt_deg": 42.392,
+    "tilt_azimuth_deg": 44.085,
+    "roll_deg": 31.903
+   },
+   "q_hint_deg": [
+    -96.1,
+    -57.0,
+    91.5,
+    -109.0,
+    -38.5,
+    165.6,
+    -9.8
+   ]
+  },
+  {
+   "id": "S25",
+   "role": "fit",
+   "instruction": "Board centre at 40 % across, 44 % down the head image, about 1.09 m from the camera. Tilted 32\u00b0 to the camera, its lower right edge farther away. Long edge at +65\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.106,
+    "image_u": 0.396,
+    "image_v": 0.436,
+    "tilt_deg": 32.261,
+    "tilt_azimuth_deg": 283.725,
+    "roll_deg": 58.885
+   },
+   "q_hint_deg": [
+    42.7,
+    -68.3,
+    -104.8,
+    -157.7,
+    50.0,
+    132.1,
+    46.2
+   ]
+  },
+  {
+   "id": "S26",
+   "role": "fit",
+   "instruction": "Board centre at 35 % across, 31 % down the head image, about 0.71 m from the camera. Tilted 35\u00b0 to the camera, its upper left edge farther away. Long edge at +33\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.731,
+    "image_u": 0.351,
+    "image_v": 0.308,
+    "tilt_deg": 27.669,
+    "tilt_azimuth_deg": 152.816,
+    "roll_deg": 35.453
+   },
+   "q_hint_deg": [
+    93.7,
+    -80.5,
+    -83.1,
+    -113.5,
+    123.2,
+    129.0,
+    22.3
+   ]
+  },
+  {
+   "id": "S27",
+   "role": "fit",
+   "instruction": "Board centre at 50 % across, 54 % down the head image, about 0.87 m from the camera. Tilted 21\u00b0 to the camera, its bottom edge farther away. Long edge at -15\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.875,
+    "image_u": 0.501,
+    "image_v": 0.542,
+    "tilt_deg": 20.38,
+    "tilt_azimuth_deg": 15.956,
+    "roll_deg": -16.381
+   },
+   "q_hint_deg": [
+    93.5,
+    -85.5,
+    -100.6,
+    -136.4,
+    150.5,
+    123.0,
+    41.6
+   ]
+  },
+  {
+   "id": "S28",
+   "role": "fit",
+   "instruction": "Board centre at 46 % across, 48 % down the head image, about 1.06 m from the camera. Tilted 48\u00b0 to the camera, its lower left edge farther away. Long edge at -48\u00b0 in the image.",
+   "target": {
+    "distance_m": 1.063,
+    "image_u": 0.457,
+    "image_v": 0.478,
+    "tilt_deg": 44.36,
+    "tilt_azimuth_deg": 48.683,
+    "roll_deg": -44.074
+   },
+   "q_hint_deg": [
+    56.4,
+    -86.0,
+    -115.6,
+    -165.4,
+    152.4,
+    111.8,
+    61.7
+   ]
+  },
+  {
+   "id": "S29",
+   "role": "fit",
+   "instruction": "Board centre at 67 % across, 40 % down the head image, about 0.96 m from the camera. Tilted 19\u00b0 to the camera, its right edge farther away. Long edge at +8\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.983,
+    "image_u": 0.666,
+    "image_v": 0.397,
+    "tilt_deg": 20.599,
+    "tilt_azimuth_deg": 246.399,
+    "roll_deg": 7.16
+   },
+   "q_hint_deg": [
+    111.4,
+    -90.1,
+    -103.2,
+    -153.2,
+    130.4,
+    99.4,
+    3.0
+   ]
+  },
+  {
+   "id": "S30",
+   "role": "holdout",
+   "instruction": "Board centre at 31 % across, 59 % down the head image, about 0.63 m from the camera. Tilted 36\u00b0 to the camera, its upper right edge farther away. Long edge at -20\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.655,
+    "image_u": 0.315,
+    "image_v": 0.589,
+    "tilt_deg": 43.048,
+    "tilt_azimuth_deg": 261.275,
+    "roll_deg": -21.243
+   },
+   "q_hint_deg": [
+    122.3,
+    -90.1,
+    -87.8,
+    -70.0,
+    26.2,
+    120.1,
+    154.3
+   ]
+  },
+  {
+   "id": "S31",
+   "role": "repeat",
+   "instruction": "Board centre at 30 % across, 42 % down the head image, about 0.92 m from the camera. Tilted 28\u00b0 to the camera, its right edge farther away. Long edge at +21\u00b0 in the image.",
+   "target": {
+    "distance_m": 0.959,
+    "image_u": 0.3,
+    "image_v": 0.423,
+    "tilt_deg": 33.354,
+    "tilt_azimuth_deg": 335.656,
+    "roll_deg": 23.491,
+    "repeats": 1.0
+   },
+   "q_hint_deg": [
+    -24.1,
+    8.5,
+    -14.6,
+    -133.1,
+    105.5,
+    105.8,
+    93.3
+   ]
+  }
+ ]
+}

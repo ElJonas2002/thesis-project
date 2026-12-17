@@ -117,7 +117,7 @@ class SQDecompositionSystem:
     def init_superquadrics(self):
         sq = self.cfg.superquadrics
         self.runner = None
-        self.sq_labels, self.sq_results = [], []
+        self.sq_labels, self.sq_results, self.sq_inputs = [], [], []
         self.sq_observation_id = None
         if not sq.enabled:
             self.log('Superquadrics disabled.')
@@ -196,7 +196,7 @@ class SQDecompositionSystem:
                               task_id=task_id, action_id=action_id)
         self.log_prompt()
         if not self.prompted:
-            self.sq_labels, self.sq_results = [], []
+            self.sq_labels, self.sq_results, self.sq_inputs = [], [], []
             self.sq_observation_id = None
             if self.scene:
                 self.scene.update_cloud(np.zeros((0, 3)), np.zeros(0))
@@ -289,7 +289,10 @@ class SQDecompositionSystem:
         except Exception as error:      # a bad frame must not end the session
             self.log(f'SuperFlex failed: {error}')
             return False
+        # The exact network input of this call; a runner without `last_inputs` saves none.
+        inputs = getattr(self.runner, 'last_inputs', None) if clouds else []
         self.sq_labels, self.sq_results = labels, results
+        self.sq_inputs = inputs if inputs is not None and len(inputs) == len(labels) else []
         self.sq_observation_id = observation_id
         return True
 
@@ -309,7 +312,8 @@ class SQDecompositionSystem:
         if not self.prompted or (grounding and box is None):
             state = dict(frame, above=above, masks=np.zeros((0, *above.shape), bool), texts=None,
                          bboxes=[], plane=self.plane, points=np.zeros((0, 3)), ids=np.zeros(0),
-                         labels=[], results=[], decomposed=False, sq_observation_id=None,
+                         labels=[], results=[], sf_inputs=[], decomposed=False,
+                         sq_observation_id=None,
                          selected_object=self.selected_object)
             return state, {'segment': 0.0, 'superquadrics': 0.0}
         masks = segment_on_table(self.model, [frame['color']], [(in_volume, above)], self.texts,
@@ -346,7 +350,8 @@ class SQDecompositionSystem:
         state = dict(frame, above=above, masks=shown, texts=self.texts, bboxes=list(self.bboxes),
                      plane=self.plane, points=points, ids=ids,
                      labels=self.sq_labels if decomposed else [],
-                     results=self.sq_results if decomposed else [], decomposed=decomposed,
+                     results=self.sq_results if decomposed else [],
+                     sf_inputs=self.sq_inputs if decomposed else [], decomposed=decomposed,
                      sq_observation_id=self.sq_observation_id if decomposed else None,
                      selected_object=self.selected_object)
         timings = {'segment': 1e3 * (segmented - start), 'superquadrics': 1e3 * (finished - segmented)}

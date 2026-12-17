@@ -155,6 +155,15 @@ def normalize_points(points):
     return points / scale, translation, scale
 
 
+def input_to_camera(network_input):
+    """
+    One `SuperFlexRunner.last_inputs` entry back in the camera frame, in metres: the inverse of
+    `normalize_points` and of the canonical rotation.
+    """
+    canonical = network_input['points'] * network_input['scale'] + network_input['shift']
+    return canonical @ network_input['rotation']
+
+
 def _cloud(value, name):
     if isinstance(value, torch.Tensor):
         value = value.detach().cpu().numpy()
@@ -313,6 +322,11 @@ class SuperFlexRunner:
     returns the first four only. The deformations live in each primitive's own frame, so
     undoing the canonical rotation leaves them unchanged.
 
+    After each call `last_inputs` holds, per cloud, the exact network input: `points`
+    (N_POINTS, 3) float32 in the normalised canonical frame, with the `shift` (3,) in metres,
+    `scale` and `rotation` (3, 3) that map it back (see `input_to_camera`). The preprocessing
+    draws random numbers, so this cannot be rebuilt later from the raw cloud.
+
     A call runs `prepare_batch`, the network and `postprocess`, and leaves the wall time of
     each stage in `last_timings` (seconds). Only with `profile` are the stages synchronised
     with CUDA, so that GPU time is charged to the right stage; the live loop leaves it off to avoid
@@ -330,6 +344,7 @@ class SuperFlexRunner:
         self.rng = np.random.default_rng(seed)
         self.profile = profile
         self.last_timings = None
+        self.last_inputs = None
 
     def prepare(self, points, plane, frame):
         if self.denoise:
@@ -371,7 +386,17 @@ class SuperFlexRunner:
         results = self.postprocess(out, shifts, scales, frame)
         clock.lap('postprocess')
         self.last_timings = clock.total()
+        # Copied after the timed stages; postprocess has already waited for the GPU.
+        self.last_inputs = self.network_inputs(x, shifts, scales, frame)
         return results
+
+    @staticmethod
+    def network_inputs(x, shifts, scales, frame):
+        """The batch as one `last_inputs` dict per cloud."""
+        rotation = np.eye(3) if frame is None else frame
+        points = x.detach().cpu().numpy()
+        return [dict(points=points[b], shift=np.asarray(shifts[b]), scale=float(scales[b]),
+                     rotation=rotation) for b in range(len(scales))]
 
     def postprocess(self, out, shifts, scales, frame):
         """Keep each cloud's alive primitives, undoing the normalisation and canonical frame."""

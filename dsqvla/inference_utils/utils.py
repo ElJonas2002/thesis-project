@@ -10,9 +10,10 @@ from pathlib import Path
 import numpy as np
 from omegaconf import OmegaConf
 
-from dsqvla.decomposition.bgrem_utils import write_snapshot
+from dsqvla.decomposition.bgrem_utils import write_ply, write_snapshot
 from dsqvla.decomposition.fastsam_utils import label_rgb, write_capture
 from dsqvla.decomposition.sq_records import superquadric_records, world_mesh
+from dsqvla.decomposition.superflex_utils import input_to_camera
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = Path(__file__).resolve().parent / 'config.yaml'
@@ -154,6 +155,9 @@ def save_frame(folder, state, palette, plane_clearance, min_points, mesh_resolut
     Writes the capture PNGs and `info.txt`, the per-instance clouds and `plane.npz` in the
     layout `scripts/superdec_offline.py` reads, `superquadrics.npz` (SUPERQUADRIC_DTYPE
     records) and one `sq_objNN.ply` mesh per instance (not `obj*`, which the bench globs).
+    For each fitted instance, `sf_inputNN.npz` holds the exact SuperFlex input (normalised
+    `points`, with `shift`, `scale` and `rotation` back to the camera frame) and
+    `sf_inputNN.ply` the same points in the camera frame, in metres.
     When grounding is active, `selected_object.json` carries the frame-qualified record.
     Returns the names that failed to write.
     """
@@ -173,4 +177,8 @@ def save_frame(folder, state, palette, plane_clearance, min_points, mesh_resolut
             vertices, faces = world_mesh(result, mesh_resolution)
             write_mesh_ply(os.path.join(folder, f'sq_obj{label:02d}.ply'), vertices, faces,
                            label_rgb(palette, label))
+    for label, network_input in zip(labels, state.get('sf_inputs', [])):
+        np.savez(os.path.join(folder, f'sf_input{label:02d}.npz'), **network_input,
+                 frame_number=state['frame_number'], timestamp_ms=state['timestamp'])
+        write_ply(os.path.join(folder, f'sf_input{label:02d}.ply'), input_to_camera(network_input))
     return failed

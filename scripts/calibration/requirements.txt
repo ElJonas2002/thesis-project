@@ -1,0 +1,9 @@
+# Separate environment for the calibration tools (plan PLAN-DSQ-06, decision D-C3).
+# The project .venv has OpenCV 5.0, whose Python bindings lack calibrateHandEye and
+# calibrateRobotWorldHandEye. Do not install these into the project .venv.
+opencv-python-headless==4.13.0.92
+numpy==2.4.6
+scipy==1.18.1
+PyYAML==6.0.5
+h5py==3.16.0
+pytest==9.2.0

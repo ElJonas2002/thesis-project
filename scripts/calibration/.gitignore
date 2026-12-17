@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+# Raw captures and results stay local; accepted evidence goes to docs/thesis_evidence/.
+sessions/
+*/result/

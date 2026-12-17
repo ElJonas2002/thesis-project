@@ -3,7 +3,7 @@
 <p align="center">
   <img src="docs/thesis_evidence/assets/pick_and_place_task_demo.gif" width="800" alt="Left: camera view with the VLM box and the FastSAM mask on the current target. Right: the target's superquadrics in viser. The purple cube is picked up and placed on the cyan cube.">
   <br>
-  <em>VLM task mode on a replayed recording: "put the purple cube above the cyan one". Left: the VLM box and FastSAM mask of the current target; right: its superquadrics in viser. The VLM plans the steps and finds each object; the end of each step was set by hand (sped up).</em>
+  <em>VLA task mode on a replayed recording: "put the purple cube above the cyan one". Left: the VLM box and FastSAM mask of the current target; right: its superquadrics in viser. The VLM plans the steps and finds each object; the end of each step was set by hand (sped up).</em>
 </p>
 
 ## 📋️ Table of Contents
@@ -69,17 +69,19 @@ Additionally, you can type the following keys:
 ├── dsqvla                  # VLA main package
 │   ├── decomposition       # Superquadrics decomposition package
 │   ├── inference           # VLA inference package
-│   └── planner             # VLM planner package
-├── isaacsim                # Related files for Isaac Sim simulation
+│   ├── planner             # VLM planner package
+│   └── policy              # Action expert and superquadric injector
 ├── models                  # DL Model checkpoints
 ├── refs                    # Reference documents
 ├── scripts                 # Scripts for other tasks
+├── simulation              # Simulation scripts for Genesis World
 ├── requirements.txt        # Project required dependecies
 └── WINDOWS_SETUP.md        # Instructions to run the project on Windows machines
 
 ```
 
 ## 🧪️ Resources
+- [Cameras Calibration](scripts/calibration)
 - [Superquadrics Generator Metrics](docs/metrics_sq)
 - [Project Logbook](.github/skills/project_context/PROJECT_LOGBOOK.md)
 - [Windows Initial Setup Guide](WINDOWS_SETUP.md)

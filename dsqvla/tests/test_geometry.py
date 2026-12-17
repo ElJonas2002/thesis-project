@@ -1,11 +1,12 @@
 import numpy as np
 import pytest
 import torch
+from scipy.spatial import cKDTree
 
 from dsqvla.decomposition import deformable_sq as dsq
 from dsqvla.decomposition.bgrem_utils import fit_plane_ransac, paint_labels
 from dsqvla.decomposition.superflex_utils import (
-    SuperFlexRunner, canonical_rotation, surface_quality_metrics,
+    N_POINTS, SuperFlexRunner, canonical_rotation, input_to_camera, surface_quality_metrics,
 )
 
 RNG = np.random.default_rng(7)
@@ -67,6 +68,28 @@ def test_runner_returns_primitives_in_the_camera_frame_with_metric_units():
     np.testing.assert_allclose(result['scale'][0], 0.5 * size, rtol=1e-6)
     np.testing.assert_allclose(result['rotate'][0][:, 1], normal, atol=1e-6)  # canonical up = table normal
     np.testing.assert_allclose(result['bending_k'][0], 1.0 / size, rtol=1e-5)
+
+
+class RecordingNetwork(FakeNetwork):
+    def __call__(self, x):
+        self.seen = x.clone()
+        return super().__call__(x)
+
+
+def test_runner_keeps_the_exact_network_input_and_maps_it_back_to_the_camera():
+    clouds = [RNG.normal([0.1, 0.2, 0.8], 0.02, (3000, 3)), RNG.normal([-0.2, 0.1, 0.7], 0.03, (5000, 3))]
+    normal = np.array([0.1, -0.9, -0.3]) / np.linalg.norm([0.1, -0.9, -0.3])
+    network = RecordingNetwork()
+    runner = SuperFlexRunner(None, device='cpu', denoise=False, complete=False,
+                             canonical=True, uniform=False, model=network)
+    runner(clouds, (normal, 0.5))
+    assert len(runner.last_inputs) == 2
+    for b, (cloud, saved) in enumerate(zip(clouds, runner.last_inputs)):
+        assert saved['points'].shape == (N_POINTS, 3) and saved['points'].dtype == np.float32
+        np.testing.assert_array_equal(saved['points'], network.seen[b].numpy())
+        # Without completion every input point is a (resampled) point of the raw cloud.
+        distance, _ = cKDTree(cloud).query(input_to_camera(saved))
+        assert distance.max() < 1e-6
 
 
 def test_identical_surfaces_score_perfectly():

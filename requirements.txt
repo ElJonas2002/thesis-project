@@ -44,6 +44,11 @@ pyrealsense2==2.59.2.11152
 openai==3.59.0
 json_repair==0.64.9
 
+# --- Action expert (dsqvla/policy) ---
+# timm's RmsNorm changed its formula between 1.0.12 and 1.0.30; dsqvla uses SimpleNorm, the old one.
+timm==1.0.30
+diffusers==0.43.0
+
 # --- Vision / numerics ---
 numpy>=2.0
 opencv-python>=5.0.0

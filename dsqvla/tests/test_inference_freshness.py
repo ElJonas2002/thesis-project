@@ -105,6 +105,40 @@ def test_runner_failure_keeps_display_but_withholds_serialized_geometry(pipeline
         assert not len(data['records'])
 
 
+class InputKeepingFit:
+    """`fit` plus the runner's `last_inputs`, one identity-frame input per cloud."""
+
+    def __init__(self):
+        self.last_inputs = None
+
+    def __call__(self, clouds, plane):
+        self.last_inputs = [dict(points=np.full((4, 3), 0.25, np.float32), shift=c.mean(axis=0),
+                                 scale=2.0, rotation=np.eye(3)) for c in clouds]
+        return fit(clouds, plane)
+
+
+def test_save_writes_the_network_input_only_for_frames_that_were_fitted(pipeline, monkeypatch):
+    system = pipeline.system
+    system.runner = InputKeepingFit()
+    monkeypatch.setattr('dsqvla.inference_utils.utils.world_mesh',
+                        lambda *args: (np.zeros((3, 3)), np.array([[0, 1, 2]])))
+    state = pipeline.step(0)
+    label = state['labels'][0]
+    system.save(state)
+    folder = system.run_dir / 'frame_000000'
+    with np.load(folder / f'sf_input{label:02d}.npz') as data:
+        np.testing.assert_array_equal(data['points'], system.runner.last_inputs[0]['points'])
+        assert float(data['scale']) == 2.0 and int(data['frame_number']) == 100
+    assert (folder / f'sf_input{label:02d}.ply').exists()
+
+    system.runner = bad_fit
+    system.count = 1
+    failed = pipeline.step(1)
+    assert failed['sf_inputs'] == []
+    system.save(failed)
+    assert not list((system.run_dir / 'frame_000001').glob('sf_input*'))
+
+
 def test_cadence_skip_and_aged_fit_withhold_geometry(pipeline):
     pipeline.system.cfg.superquadrics.every_n_frames = 2
     first = pipeline.step(0)

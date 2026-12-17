@@ -1,0 +1,762 @@
+{
+ "plan": "PLAN-DSQ-06",
+ "setup": "eye_in_hand",
+ "board": {
+  "squares_x": 11,
+  "squares_y": 8,
+  "square_m": 0.024,
+  "marker_m": 0.018,
+  "dictionary": "4X4_50",
+  "legacy_pattern": true,
+  "first_id": 0
+ },
+ "created": "2026-12-16T00:37:33-06:00",
+ "note": "Geometry assumed (head camera pose, wrist mount). Match the camera view; the joint angles are a hint only, never a command.",
+ "stations": [
+  {
+   "id": "S01",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.52 m from the board centre, the robot side and the robot's left of it, seeing the board at 9\u00b0. Board centre at 47 % across, 51 % down the wrist image; long edge at -126\u00b0; upper left edge farthest.",
+   "target": {
+    "distance_m": 0.517,
+    "tilt_deg": 26.211,
+    "tilt_azimuth_deg": 237.474,
+    "roll_deg": 41.953,
+    "aim_offset_m": [
+     -0.01,
+     -0.024
+    ]
+   },
+   "q_hint_deg": [
+    -5.8,
+    -37.2,
+    -1.5,
+    -153.5,
+    -17.2,
+    136.7,
+    42.5
+   ]
+  },
+  {
+   "id": "S02",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.47 m from the board centre, the robot side and the robot's left of it, seeing the board at 30\u00b0. Board centre at 52 % across, 48 % down the wrist image; long edge at -78\u00b0; lower right edge farthest.",
+   "target": {
+    "distance_m": 0.452,
+    "tilt_deg": 43.777,
+    "tilt_azimuth_deg": 211.508,
+    "roll_deg": -8.461,
+    "aim_offset_m": [
+     -0.012,
+     0.016
+    ]
+   },
+   "q_hint_deg": [
+    4.9,
+    -19.0,
+    11.5,
+    -153.6,
+    -55.8,
+    130.0,
+    40.3
+   ]
+  },
+  {
+   "id": "S03",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.56 m from the board centre, the robot side and the robot's left of it, seeing the board at 30\u00b0. Board centre at 51 % across, 46 % down the wrist image; long edge at -94\u00b0; right edge farthest.",
+   "target": {
+    "distance_m": 0.548,
+    "tilt_deg": 37.946,
+    "tilt_azimuth_deg": 192.846,
+    "roll_deg": 5.03,
+    "aim_offset_m": [
+     -0.017,
+     0.01
+    ]
+   },
+   "q_hint_deg": [
+    10.4,
+    -5.8,
+    14.5,
+    -121.8,
+    -36.3,
+    101.7,
+    40.0
+   ]
+  },
+  {
+   "id": "S04",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.52 m from the board centre, the robot side and the robot's left of it, seeing the board at 18\u00b0. Board centre at 51 % across, 54 % down the wrist image; long edge at -79\u00b0; right edge farthest.",
+   "target": {
+    "distance_m": 0.514,
+    "tilt_deg": 24.326,
+    "tilt_azimuth_deg": 194.739,
+    "roll_deg": -9.608,
+    "aim_offset_m": [
+     0.016,
+     0.011
+    ]
+   },
+   "q_hint_deg": [
+    3.2,
+    -6.1,
+    2.7,
+    -116.4,
+    -26.6,
+    110.0,
+    4.7
+   ]
+  },
+  {
+   "id": "S05",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.53 m from the board centre, the robot side and the robot's left of it, seeing the board at 34\u00b0. Board centre at 48 % across, 49 % down the wrist image; long edge at -29\u00b0; lower right edge farthest.",
+   "target": {
+    "distance_m": 0.54,
+    "tilt_deg": 42.829,
+    "tilt_azimuth_deg": 188.518,
+    "roll_deg": -59.695,
+    "aim_offset_m": [
+     0.012,
+     -0.015
+    ]
+   },
+   "q_hint_deg": [
+    11.0,
+    5.9,
+    9.6,
+    -107.8,
+    -45.2,
+    97.9,
+    -28.1
+   ]
+  },
+  {
+   "id": "S06",
+   "role": "holdout",
+   "instruction": "Wrist camera about 0.38 m from the board centre, the far side and the robot's left of it, seeing the board at 38\u00b0. Board centre at 48 % across, 60 % down the wrist image; long edge at -37\u00b0; lower right edge farthest.",
+   "target": {
+    "distance_m": 0.361,
+    "tilt_deg": 34.02,
+    "tilt_azimuth_deg": 168.503,
+    "roll_deg": -54.342,
+    "aim_offset_m": [
+     0.028,
+     0.022
+    ]
+   },
+   "q_hint_deg": [
+    2.6,
+    27.6,
+    2.6,
+    -89.4,
+    -36.7,
+    102.3,
+    -34.7
+   ]
+  },
+  {
+   "id": "S07",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.41 m from the board centre, the far side and the robot's left of it, seeing the board at 35\u00b0. Board centre at 46 % across, 56 % down the wrist image; long edge at -69\u00b0; right edge farthest.",
+   "target": {
+    "distance_m": 0.406,
+    "tilt_deg": 23.962,
+    "tilt_azimuth_deg": 144.161,
+    "roll_deg": -24.52,
+    "aim_offset_m": [
+     0.029,
+     -0.015
+    ]
+   },
+   "q_hint_deg": [
+    -3.0,
+    38.5,
+    -0.6,
+    -61.3,
+    -21.5,
+    85.3,
+    -24.6
+   ]
+  },
+  {
+   "id": "S08",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.41 m from the board centre, the far side and the robot's right of it, seeing the board at 36\u00b0. Board centre at 51 % across, 50 % down the wrist image; long edge at -75\u00b0; left edge farthest.",
+   "target": {
+    "distance_m": 0.413,
+    "tilt_deg": 20.38,
+    "tilt_azimuth_deg": 15.956,
+    "roll_deg": -16.381,
+    "aim_offset_m": [
+     0.0,
+     0.006
+    ]
+   },
+   "q_hint_deg": [
+    -35.3,
+    39.0,
+    5.1,
+    -60.5,
+    8.4,
+    83.8,
+    -48.8
+   ]
+  },
+  {
+   "id": "S09",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.42 m from the board centre, the robot side and the robot's right of it, seeing the board at 45\u00b0. Board centre at 55 % across, 55 % down the wrist image; long edge at -95\u00b0; left edge farthest.",
+   "target": {
+    "distance_m": 0.446,
+    "tilt_deg": 39.258,
+    "tilt_azimuth_deg": 346.204,
+    "roll_deg": 6.341,
+    "aim_offset_m": [
+     0.023,
+     0.03
+    ]
+   },
+   "q_hint_deg": [
+    -48.0,
+    36.2,
+    3.3,
+    -73.4,
+    28.8,
+    86.4,
+    -40.5
+   ]
+  },
+  {
+   "id": "S10",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.54 m from the board centre, the robot side and the robot's right of it, seeing the board at 38\u00b0. Board centre at 52 % across, 48 % down the wrist image; long edge at -135\u00b0; lower left edge farthest.",
+   "target": {
+    "distance_m": 0.545,
+    "tilt_deg": 33.135,
+    "tilt_azimuth_deg": 340.254,
+    "roll_deg": 46.104,
+    "aim_offset_m": [
+     0.004,
+     0.016
+    ]
+   },
+   "q_hint_deg": [
+    -41.9,
+    24.3,
+    -6.9,
+    -73.2,
+    30.9,
+    79.1,
+    0.8
+   ]
+  },
+  {
+   "id": "S11",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.45 m from the board centre, the robot side and the robot's right of it, seeing the board at 30\u00b0. Board centre at 54 % across, 52 % down the wrist image; long edge at -82\u00b0; left edge farthest.",
+   "target": {
+    "distance_m": 0.466,
+    "tilt_deg": 25.774,
+    "tilt_azimuth_deg": 327.541,
+    "roll_deg": -6.331,
+    "aim_offset_m": [
+     0.009,
+     0.026
+    ]
+   },
+   "q_hint_deg": [
+    -27.4,
+    7.3,
+    -13.8,
+    -108.1,
+    26.5,
+    108.2,
+    -55.1
+   ]
+  },
+  {
+   "id": "S12",
+   "role": "holdout",
+   "instruction": "Wrist camera about 0.52 m from the board centre, the robot side and the robot's right of it, seeing the board at 45\u00b0. Board centre at 49 % across, 48 % down the wrist image; long edge at -101\u00b0; top edge farthest.",
+   "target": {
+    "distance_m": 0.513,
+    "tilt_deg": 44.943,
+    "tilt_azimuth_deg": 308.879,
+    "roll_deg": 16.391,
+    "aim_offset_m": [
+     -0.013,
+     -0.008
+    ]
+   },
+   "q_hint_deg": [
+    -28.1,
+    -2.0,
+    -35.1,
+    -129.0,
+    43.2,
+    108.6,
+    -58.7
+   ]
+  },
+  {
+   "id": "S13",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.37 m from the board centre, the robot side and the robot's right of it, seeing the board at 38\u00b0. Board centre at 51 % across, 43 % down the wrist image; long edge at -78\u00b0; top edge farthest.",
+   "target": {
+    "distance_m": 0.361,
+    "tilt_deg": 36.925,
+    "tilt_azimuth_deg": 302.928,
+    "roll_deg": -4.201,
+    "aim_offset_m": [
+     -0.023,
+     0.0
+    ]
+   },
+   "q_hint_deg": [
+    -22.1,
+    1.2,
+    -20.8,
+    -140.2,
+    54.0,
+    136.2,
+    -83.2
+   ]
+  },
+  {
+   "id": "S14",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.50 m from the board centre, the robot side and the robot's right of it, seeing the board at 25\u00b0. Board centre at 47 % across, 46 % down the wrist image; long edge at -30\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.503,
+    "tilt_deg": 20.745,
+    "tilt_azimuth_deg": 301.576,
+    "roll_deg": -56.145,
+    "aim_offset_m": [
+     0.009,
+     -0.026
+    ]
+   },
+   "q_hint_deg": [
+    -23.0,
+    1.8,
+    -19.0,
+    -110.4,
+    21.1,
+    117.8,
+    -105.0
+   ]
+  },
+  {
+   "id": "S15",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.39 m from the board centre, the robot side and the robot's right of it, seeing the board at 51\u00b0. Board centre at 52 % across, 45 % down the wrist image; long edge at -54\u00b0; left edge farthest.",
+   "target": {
+    "distance_m": 0.388,
+    "tilt_deg": 42.1,
+    "tilt_azimuth_deg": 348.368,
+    "roll_deg": -34.734,
+    "aim_offset_m": [
+     -0.016,
+     -0.003
+    ]
+   },
+   "q_hint_deg": [
+    -56.6,
+    48.0,
+    11.8,
+    -66.5,
+    22.5,
+    88.6,
+    -83.3
+   ]
+  },
+  {
+   "id": "S16",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.56 m from the board centre, the robot side and the robot's right of it, seeing the board at 33\u00b0. Board centre at 47 % across, 53 % down the wrist image; long edge at -145\u00b0; upper left edge farthest.",
+   "target": {
+    "distance_m": 0.546,
+    "tilt_deg": 30.001,
+    "tilt_azimuth_deg": 309.69,
+    "roll_deg": 59.704,
+    "aim_offset_m": [
+     -0.02,
+     -0.025
+    ]
+   },
+   "q_hint_deg": [
+    -13.3,
+    -12.3,
+    -32.8,
+    -119.2,
+    24.1,
+    107.4,
+    10.0
+   ]
+  },
+  {
+   "id": "S17",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.40 m from the board centre, the robot side and the robot's right of it, seeing the board at 26\u00b0. Board centre at 47 % across, 46 % down the wrist image; long edge at -110\u00b0; upper left edge farthest.",
+   "target": {
+    "distance_m": 0.395,
+    "tilt_deg": 22.567,
+    "tilt_azimuth_deg": 295.626,
+    "roll_deg": 25.512,
+    "aim_offset_m": [
+     -0.019,
+     -0.013
+    ]
+   },
+   "q_hint_deg": [
+    -5.4,
+    -10.8,
+    -26.1,
+    -139.4,
+    19.8,
+    138.5,
+    -18.3
+   ]
+  },
+  {
+   "id": "S18",
+   "role": "holdout",
+   "instruction": "Wrist camera about 0.46 m from the board centre, the robot side and the robot's left of it, seeing the board at 6\u00b0. Board centre at 48 % across, 56 % down the wrist image; long edge at -92\u00b0; top edge farthest.",
+   "target": {
+    "distance_m": 0.466,
+    "tilt_deg": 20.599,
+    "tilt_azimuth_deg": 246.399,
+    "roll_deg": 7.16,
+    "aim_offset_m": [
+     0.025,
+     -0.015
+    ]
+   },
+   "q_hint_deg": [
+    0.7,
+    -21.0,
+    -17.4,
+    -142.0,
+    -15.5,
+    139.7,
+    -0.3
+   ]
+  },
+  {
+   "id": "S19",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.46 m from the board centre, the robot side and the robot's right of it, seeing the board at 30\u00b0. Board centre at 53 % across, 49 % down the wrist image; long edge at -140\u00b0; upper left edge farthest.",
+   "target": {
+    "distance_m": 0.47,
+    "tilt_deg": 38.675,
+    "tilt_azimuth_deg": 285.889,
+    "roll_deg": 56.864,
+    "aim_offset_m": [
+     0.019,
+     0.011
+    ]
+   },
+   "q_hint_deg": [
+    5.1,
+    -36.5,
+    -40.3,
+    -160.4,
+    14.6,
+    154.3,
+    14.4
+   ]
+  },
+  {
+   "id": "S20",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.55 m from the board centre, the robot side and the robot's left of it, seeing the board at 19\u00b0. Board centre at 51 % across, 46 % down the wrist image; long edge at -60\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.539,
+    "tilt_deg": 31.167,
+    "tilt_azimuth_deg": 255.325,
+    "roll_deg": -24.083,
+    "aim_offset_m": [
+     -0.018,
+     -0.003
+    ]
+   },
+   "q_hint_deg": [
+    6.3,
+    -61.7,
+    -34.9,
+    -163.0,
+    -41.6,
+    133.0,
+    -24.4
+   ]
+  },
+  {
+   "id": "S21",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.50 m from the board centre, the robot side and the robot's left of it, seeing the board at 13\u00b0. Board centre at 48 % across, 54 % down the wrist image; long edge at -27\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.505,
+    "tilt_deg": 32.334,
+    "tilt_azimuth_deg": 228.548,
+    "roll_deg": -58.166,
+    "aim_offset_m": [
+     0.023,
+     0.006
+    ]
+   },
+   "q_hint_deg": [
+    11.4,
+    -31.6,
+    -17.3,
+    -148.4,
+    -45.8,
+    136.9,
+    -38.9
+   ]
+  },
+  {
+   "id": "S22",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.50 m from the board centre, the robot side and the robot's right of it, seeing the board at 31\u00b0. Board centre at 47 % across, 51 % down the wrist image; long edge at -55\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.502,
+    "tilt_deg": 34.374,
+    "tilt_azimuth_deg": 291.028,
+    "roll_deg": -27.633,
+    "aim_offset_m": [
+     0.014,
+     -0.016
+    ]
+   },
+   "q_hint_deg": [
+    33.4,
+    -65.6,
+    -75.1,
+    -139.0,
+    -46.1,
+    127.7,
+    -36.9
+   ]
+  },
+  {
+   "id": "S23",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.54 m from the board centre, the robot side and the robot's right of it, seeing the board at 43\u00b0. Board centre at 52 % across, 44 % down the wrist image; long edge at -45\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.524,
+    "tilt_deg": 39.768,
+    "tilt_azimuth_deg": 319.427,
+    "roll_deg": -41.233,
+    "aim_offset_m": [
+     -0.03,
+     -0.005
+    ]
+   },
+   "q_hint_deg": [
+    54.0,
+    -84.3,
+    -78.6,
+    -103.5,
+    -46.7,
+    94.2,
+    -53.3
+   ]
+  },
+  {
+   "id": "S24",
+   "role": "holdout",
+   "instruction": "Wrist camera about 0.41 m from the board centre, the robot side of it, seeing the board at 31\u00b0. Board centre at 50 % across, 44 % down the wrist image; long edge at -18\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.4,
+    "tilt_deg": 43.423,
+    "tilt_azimuth_deg": 263.71,
+    "roll_deg": -57.128,
+    "aim_offset_m": [
+     -0.011,
+     -0.017
+    ]
+   },
+   "q_hint_deg": [
+    31.6,
+    -61.6,
+    -90.8,
+    -156.5,
+    -104.9,
+    156.6,
+    -32.9
+   ]
+  },
+  {
+   "id": "S25",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.38 m from the board centre, the robot side and the robot's left of it, seeing the board at 19\u00b0. Board centre at 46 % across, 44 % down the wrist image; long edge at -119\u00b0; upper left edge farthest.",
+   "target": {
+    "distance_m": 0.366,
+    "tilt_deg": 41.809,
+    "tilt_azimuth_deg": 227.196,
+    "roll_deg": 39.003,
+    "aim_offset_m": [
+     -0.029,
+     -0.011
+    ]
+   },
+   "q_hint_deg": [
+    -0.7,
+    -10.6,
+    -5.4,
+    -159.1,
+    -94.4,
+    155.2,
+    112.2
+   ]
+  },
+  {
+   "id": "S26",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.53 m from the board centre, the robot side and the robot's left of it, seeing the board at 22\u00b0. Board centre at 52 % across, 49 % down the wrist image; long edge at -146\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.531,
+    "tilt_deg": 34.676,
+    "tilt_azimuth_deg": 209.615,
+    "roll_deg": 58.557,
+    "aim_offset_m": [
+     0.009,
+     0.009
+    ]
+   },
+   "q_hint_deg": [
+    0.9,
+    -14.3,
+    18.6,
+    -134.9,
+    -33.4,
+    121.7,
+    91.4
+   ]
+  },
+  {
+   "id": "S27",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.50 m from the board centre, the far side and the robot's left of it, seeing the board at 39\u00b0. Board centre at 48 % across, 46 % down the wrist image; long edge at -132\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.503,
+    "tilt_deg": 42.985,
+    "tilt_azimuth_deg": 167.962,
+    "roll_deg": 40.806,
+    "aim_offset_m": [
+     -0.021,
+     -0.004
+    ]
+   },
+   "q_hint_deg": [
+    25.1,
+    33.8,
+    -3.7,
+    -77.2,
+    -31.1,
+    83.3,
+    70.5
+   ]
+  },
+  {
+   "id": "S28",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.50 m from the board centre, the far side and the robot's left of it, seeing the board at 26\u00b0. Board centre at 54 % across, 52 % down the wrist image; long edge at -142\u00b0; upper right edge farthest.",
+   "target": {
+    "distance_m": 0.499,
+    "tilt_deg": 20.307,
+    "tilt_azimuth_deg": 160.93,
+    "roll_deg": 50.473,
+    "aim_offset_m": [
+     0.027,
+     0.008
+    ]
+   },
+   "q_hint_deg": [
+    8.4,
+    28.1,
+    -3.6,
+    -69.1,
+    -15.6,
+    86.7,
+    57.6
+   ]
+  },
+  {
+   "id": "S29",
+   "role": "fit",
+   "instruction": "Wrist camera about 0.53 m from the board centre, the far side and the robot's left of it, seeing the board at 41\u00b0. Board centre at 51 % across, 45 % down the wrist image; long edge at -91\u00b0; right edge farthest.",
+   "target": {
+    "distance_m": 0.534,
+    "tilt_deg": 42.173,
+    "tilt_azimuth_deg": 158.766,
+    "roll_deg": -0.76,
+    "aim_offset_m": [
+     -0.019,
+     0.008
+    ]
+   },
+   "q_hint_deg": [
+    24.2,
+    51.9,
+    -8.8,
+    -38.5,
+    -28.3,
+    62.2,
+    14.8
+   ]
+  },
+  {
+   "id": "S30",
+   "role": "holdout",
+   "instruction": "Wrist camera about 0.34 m from the board centre, the far side and the robot's left of it, seeing the board at 49\u00b0. Board centre at 53 % across, 47 % down the wrist image; long edge at -154\u00b0; top edge farthest.",
+   "target": {
+    "distance_m": 0.322,
+    "tilt_deg": 42.913,
+    "tilt_azimuth_deg": 153.627,
+    "roll_deg": 59.977,
+    "aim_offset_m": [
+     0.011,
+     0.018
+    ]
+   },
+   "q_hint_deg": [
+    -135.4,
+    -88.7,
+    92.7,
+    -54.5,
+    46.9,
+    77.9,
+    53.5
+   ]
+  },
+  {
+   "id": "S31",
+   "role": "repeat",
+   "instruction": "Wrist camera about 0.52 m from the board centre, the robot side and the robot's left of it, seeing the board at 9\u00b0. Board centre at 47 % across, 51 % down the wrist image; long edge at -126\u00b0; upper left edge farthest.",
+   "target": {
+    "distance_m": 0.517,
+    "tilt_deg": 26.211,
+    "tilt_azimuth_deg": 237.474,
+    "roll_deg": 41.953,
+    "aim_offset_m": [
+     -0.01,
+     -0.024
+    ],
+    "repeats": 1.0
+   },
+   "q_hint_deg": [
+    -5.8,
+    -37.2,
+    -1.5,
+    -153.5,
+    -17.2,
+    136.7,
+    42.5
+   ]
+  }
+ ]
+}

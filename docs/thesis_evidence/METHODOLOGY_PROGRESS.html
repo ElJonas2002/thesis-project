@@ -58,7 +58,7 @@
 <body>
 
 <h1>Methodology progress: how the work is done</h1>
-<p class="muted">Last updated 2026-12-08. Use this page to write the methodology chapter. For reviewed numbers, see <a href="THESIS_RESULTS.html">THESIS_RESULTS.html</a>.</p>
+<p class="muted">Last updated 2026-12-14. Use this page to write the methodology chapter. For reviewed numbers, see <a href="THESIS_RESULTS.html">THESIS_RESULTS.html</a>.</p>
 <div class="panel">
   <span class="tag done">Done</span> finished and checked by an independent reviewer.
   <span class="tag prog">In progress</span> built and working, not yet reviewed or not yet on the robot.
@@ -68,7 +68,7 @@
   <a href="#scope">1. Question and scope</a> <a href="#overview">2. System overview</a> <a href="#recordings">3. Recordings</a>
   <a href="#shapes">4. 3D shapes</a> <a href="#split">5. Split</a> <a href="#labels">6. Labels</a>
   <a href="#vlm">7. VLM and settings</a> <a href="#live">8. VLM in the live loop</a>
-  <a href="#grounding">9. Grounding test</a> <a href="#quality">10. Code quality</a> <a href="#superflex">11. SuperFlex in dsqvla</a> <a href="#next">12. Next steps</a> <a href="#limits">13. Limits</a>
+  <a href="#grounding">9. Grounding test</a> <a href="#quality">10. Code quality</a> <a href="#superflex">11. SuperFlex in dsqvla</a> <a href="#policy">12. Action expert and injector</a> <a href="#next">13. Next steps</a> <a href="#limits">14. Limits</a>
 </nav>
 
 <h2 id="scope">1. Research question and scope</h2>
@@ -179,14 +179,34 @@
 </ol>
 <p class="muted">Results: <a href="THESIS_RESULTS.html#superflex">results, section 8</a>. Evidence: <a href="reviews/O3_superflex_EVIDENCE.md">summary of the checks</a>.</p>
 
-<h2 id="next">12. Next steps</h2>
+<h2 id="policy">12. Action expert and superquadric injector <span class="tag prog">In progress</span></h2>
+<p>Goal: the policy that moves the robot, in three variants: the base, with rigid superquadrics, and with deformable superquadrics. The code is built and reviewed; training on robot data has not started.</p>
+<ol>
+  <li><b>Action expert.</b> DexGraspVLA's controller, a diffusion transformer with 12 blocks, width 1024, and cross-attention to the image tokens. DexGraspVLA has no licence, so the expert was written again from RDT's code (MIT), with the same weight names. Its output was compared with the original's, using the same weights. The comparison uses an older timm formula for the normalisation, because the newer timm computes a slightly different value with the same weights.</li>
+  <li><b>Diffusion.</b> As in DexGraspVLA: DDIM, 50 training steps and 16 sampling steps, 64 actions per chunk, actions scaled to [−1, 1].</li>
+  <li><b>Cameras.</b> A fixed camera (DINOv2 ViT-B) plus the target mask, and optionally the wrist camera (DINOv2 ViT-L), switched in <code>config.yaml</code> for an ablation. DINOv2 stays frozen.</li>
+  <li><b>Superquadric features.</b> Each primitive becomes 22 numbers, the same for rigid and deformable variants: position (3), rotation (6), log size (3), shape exponents (2), tapering (2) and bending (6). Rigid primitives have zeros for tapering and bending. Up to 16 primitives per object.</li>
+  <li><b>Injector</b>, following PointVLA's idea. A small network turns the primitives into one vector (max over primitives, so their order does not matter). A side branch then adds a correction to the expert's output after each of <code>n_blocks</code> blocks from <code>start_block</code> on. Its last layers start at zero, so before training the policy acts exactly like the base. The base is frozen; only the injector is trained.</li>
+  <li><b>Checks</b>, with pass rules set before each run:
+    <ul>
+      <li>Same outputs as the original expert and observation encoder, and every placement equal to the base before training.</li>
+      <li>A synthetic test where only the superquadrics tell the goal. It is run with correct and with shuffled superquadrics, to check that the injector learns from the geometry and not just from extra weights.</li>
+    </ul></li>
+  <li><b>Independent review.</b> A separate reviewer re-ran the tests and the comparison, broke the code on purpose 19 times, and checked the licences. Verdict: accepted with limits (see <a href="THESIS_RESULTS.html#policy">results, section 9</a>).</li>
+</ol>
+<p><b>Choice of blocks.</b> The synthetic test passed when the injection covered blocks 1–4 or 5–8, and failed for blocks 9–12. The blocks for the real policy will be chosen by testing the trained base, as PointVLA did. That test will include early blocks.</p>
+<p class="muted">About 2 GPU hours for the synthetic tests. No robot data used yet. Evidence: <a href="reviews/O4_sq_policy_EVIDENCE.md">summary of the checks</a>.</p>
+
+<h2 id="next">13. Next steps</h2>
 <ul>
   <li><span class="tag todo">Not started</span> Physical tests on the Franka Panda with the VLM loop running: correct object, step completion, next instruction, until the task is done.</li>
   <li><span class="tag todo">Not started</span> Planner evaluation (task splitting and step checks), in a separate session.</li>
+  <li><span class="tag todo">Not started</span> Train the base policy on demonstrations, then choose the injection blocks by testing it.</li>
+  <li><span class="tag todo">Not started</span> Train the rigid and the deformable injector, and compare the three variants in simulation (Genesis).</li>
   <li><span class="tag todo">Not started</span> Held-out test, once, at the end.</li>
 </ul>
 
-<h2 id="limits">13. Limits</h2>
+<h2 id="limits">14. Limits</h2>
 <ul class="limits">
   <li>All recordings come from one session with the same camera, lighting and objects.</li>
   <li>The untuned model sometimes picks one object when two match.</li>

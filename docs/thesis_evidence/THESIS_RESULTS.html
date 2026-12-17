@@ -58,7 +58,7 @@
 <body>
 
 <h1>Thesis results</h1>
-<p class="muted">Last updated: 2026-12-08. This page holds only results that an independent reviewer checked. For how the work is done, see <a href="METHODOLOGY_PROGRESS.html">METHODOLOGY_PROGRESS.html</a>.</p>
+<p class="muted">Last updated: 2026-12-14. This page holds only results that an independent reviewer checked. For how the work is done, see <a href="METHODOLOGY_PROGRESS.html">METHODOLOGY_PROGRESS.html</a>.</p>
 
 <div class="panel">
   <p><span class="tag result">Thesis result</span> an independent reviewer checked it, it can be repeated from saved files, and its limits are written down.</p>
@@ -69,7 +69,7 @@
 <nav aria-label="Contents">
   <a href="#overview">Overview</a> <a href="#recordings">1. Recordings</a> <a href="#shapes">2. 3D shapes</a>
   <a href="#split">3. Split and labels</a> <a href="#grounding">4. Finding objects</a>
-  <a href="#binding">5. Box to 3D shape</a> <a href="#robot">6. Robot tests</a> <a href="#quality">7. Software quality</a> <a href="#superflex">8. SuperFlex in dsqvla</a> <a href="#howto">How to run it</a>
+  <a href="#binding">5. Box to 3D shape</a> <a href="#robot">6. Robot tests</a> <a href="#quality">7. Software quality</a> <a href="#superflex">8. SuperFlex in dsqvla</a> <a href="#policy">9. Action expert and injector</a> <a href="#howto">How to run it</a>
 </nav>
 
 <h2 id="overview">Overview</h2>
@@ -83,6 +83,7 @@
 <tr><td>6. Robot tests</td><td><span class="tag none">None yet</span></td><td>Nothing has run on the Franka Panda yet.</td></tr>
 <tr><td>7. Software quality</td><td><span class="tag result">Thesis result</span></td><td>Code review of <code>dsqvla</code>: 1 serious bug fixed, 59/59 tests pass, lint clean, output unchanged on replay.</td></tr>
 <tr><td>8. SuperFlex in <code>dsqvla</code></td><td><span class="tag result">Thesis result</span></td><td>SuperFlex code moved into <code>dsqvla</code> and cleaned up: same outputs (≤ 1.1e-5), same speed, 88 tests pass.</td></tr>
+<tr><td>9. Action expert and injector</td><td><span class="tag result">Thesis result</span></td><td>DexGraspVLA's action expert rebuilt with identical outputs; the superquadric injector uses the geometry, but passed its test only in early blocks (1–4, 5–8), not in 9–12.</td></tr>
 </table></div>
 
 <h2 id="recordings">1. Hand-guided recordings</h2>
@@ -231,6 +232,42 @@
   <li>The reviewer's five follow-ups were checked by the coordinator, not re-reviewed.</li>
 </ul>
 <p class="muted">Evidence: <a href="reviews/O3_superflex_EVIDENCE.md">summary of the checks</a>, <a href="reviews/O3_superflex_vendoring_REVIEW.md">independent review</a>.</p>
+
+<h2 id="policy">9. Action expert and superquadric injector (2026-12-14)</h2>
+<p><span class="tag result">Thesis result</span> DexGraspVLA's action expert was written again from RDT's MIT code into <code>dsqvla/policy/</code>, with a superquadric injector that can start at any block and cover any number of blocks (commits <code>bd65244</code> to <code>7f17af4</code>). Checked by an independent reviewer: accepted with limits.</p>
+<div class="kpis">
+  <div class="kpi"><b>0.0</b><span>largest output difference from the original expert, full size</span></div>
+  <div class="kpi"><b>78 / 78</b><span>placements that start equal to the base</span></div>
+  <div class="kpi"><b>14 / 19</b><span>deliberate breakages caught at review (19 / 19 after)</span></div>
+  <div class="kpi"><b>236</b><span>tests pass (88 before)</span></div>
+</div>
+<div class="table-wrap"><table>
+<tr><th>Check</th><th>Result</th></tr>
+<tr><td>Action expert vs. the original, same weights (width 1024, 12 blocks, 130,207,757 parameters)</td><td>Difference 0.0 with one camera (1,370 condition tokens) and with two (2,739). Repeated by the reviewer with their own script.</td></tr>
+<tr><td>Observation encoder vs. the original, same weights</td><td>Difference 0.0.</td></tr>
+<tr><td>Injector before training, all 78 placements in 12 blocks</td><td>Actions exactly equal to the base's. An object without superquadrics always gets the base action.</td></tr>
+<tr><td>Breakages made on purpose by the reviewer</td><td>14 of 19 caught. The 5 others are caught by 4 tests added afterwards.</td></tr>
+</table></div>
+
+<h3>Does the injector use the geometry? (synthetic task)</h3>
+<p>Only the superquadrics tell the goal: the object's centre, yaw and width. A small base is trained without them and frozen; then only the injector is trained. The numbers are the injector's error as a share of the base's error, on 1,024 held-out objects. Pass: ≤ 50 % with the correct superquadrics and ≥ 90 % with shuffled ones, in each of 3 seeds. The limits were fixed before the runs.</p>
+<div class="table-wrap"><table>
+<tr><th>Injection after blocks</th><th>Training steps</th><th>Seeds</th><th>Correct</th><th>Shuffled</th><th>Verdict</th></tr>
+<tr><td>9–12 (default)</td><td>4,000</td><td>0, 1, 2</td><td>59 %, 59 %, 58 %</td><td>100 %</td><td><span class="fail">fail</span></td></tr>
+<tr><td>1–4</td><td>4,000</td><td>3, 4, 5</td><td>30 %, 28 %, 30 %</td><td>100 %</td><td><span class="pass">pass</span></td></tr>
+<tr><td>5–8</td><td>4,000</td><td>3, 4, 5</td><td>44 %, 43 %, 42 %</td><td>100 %</td><td><span class="pass">pass</span></td></tr>
+<tr><td>9–12</td><td>4,000</td><td>3, 4, 5</td><td>46 %, 58 %, 58 %</td><td>100 %</td><td><span class="fail">fail</span></td></tr>
+<tr><td>9–12</td><td>16,000</td><td>3, 4, 5</td><td>26 %, 41 %, 40 %</td><td>not run</td><td>diagnostic only</td></tr>
+</table></div>
+<p><b>Reading:</b> shuffled superquadrics never help, so the injector reads the geometry. Early blocks learn more in the same training time. In blocks 9–12, the placeholder default, the test was missed. Four times more training helps position and width there; yaw stays unlearned in 2 of 3 seeds.</p>
+<ul class="limits">
+  <li>Synthetic task with a small expert (width 256). It says nothing about grasp success, or about which blocks are best for the real policy.</li>
+  <li>Yaw was not learned fully in any condition with seeds 3–5. The passes are averages over 6 values.</li>
+  <li>The 16,000-step run had no shuffled control.</li>
+  <li>The full-size parity check uses the installed timm's attention and MLP on both sides; the small fixture recorded with the older timm covers them only at small size.</li>
+  <li>The 4 tests added after the review were checked by the coordinator, not re-reviewed. The DINOv2 download is not pinned to a version.</li>
+</ul>
+<p class="muted">Evidence: <a href="reviews/O4_sq_policy_EVIDENCE.md">summary of the checks</a>, <a href="reviews/O4_sq_policy_REVIEW.md">independent review</a>. Scripts and logs are in <code>code_review/evidence/O4/</code>, which is not in git.</p>
 
 <h2 id="howto">How to run it (VLM in the live inference script)</h2>
 <p class="muted">How to use the software, not a result. Run commands from the repository root.</p>

@@ -64,7 +64,7 @@ The work is organized in six stages.
 
 ### Stage 2. Preparing the simulation environment
 
-- In NVIDIA Isaac Sim, create the base environment with the Franka Emika robot with a parallel-jaw gripper, a table, and a fixed virtual RGB-D camera with the same position and intrinsic parameters as the real camera.
+- In Genesis World, create the base environment with the Franka Emika robot with a parallel-jaw gripper, a table, and a fixed virtual RGB-D camera with the same position and intrinsic parameters as the real camera.
 - Place three to five objects per scene and, with fixed seeds, generate a set of test scenes, each defined by the objects, their poses and the instruction that indicates the object to grasp.
 - The simulator records object height and holding time to apply the success criteria:
   - **Object-lifting tasks:** a minimum lift of 10 cm held for at least 3 s.

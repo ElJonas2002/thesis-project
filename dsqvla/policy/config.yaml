@@ -1,0 +1,38 @@
+# Policy configuration, read by dsqvla.policy.build.
+
+obs_encoder:
+  fixed_backbone: dinov2_vitb14
+  wrist_backbone: dinov2_vitl14
+  use_wrist_camera: false     # true: fixed + wrist cameras (ablation study; needs its own base)
+  image_size: 518             # px, multiple of 14
+  state_dim: 8                # Franka: 7 joints + gripper
+
+expert:
+  action_dim: 8               # 7 joint targets + gripper
+  horizon: 64                 # actions per chunk
+  width: 1024                 # as in DexGraspVLA, also with a single camera
+  depth: 12
+  n_heads: 8
+  dropout: 0.1
+
+diffusion:
+  train_steps: 50
+  inference_steps: 16
+
+# Superquadrics are added after `n_blocks` consecutive expert blocks, from `start_block` on
+# (counted from 1). n_blocks: 0 gives the base policy, without injector.
+injector:
+  # Placeholder: the skip-block analysis of the trained base decides. In the synthetic test
+  # (PLAN-DSQ-04, W4.7) blocks 9-12 learned too slowly in 4 000 steps; 1-4 and 5-8 passed.
+  start_block: 9
+  n_blocks: 4                 # placeholder, same
+  embed_dim: 128
+  bottleneck: 256
+
+# Provisional: from saved recordings (fixed D435, colour optical frame). Set them for the final
+# workspace before training, and keep them with the checkpoint.
+feature_scaling:
+  position_centre: [0.0, 0.0, 0.75]   # m
+  position_scale: 0.5                 # m
+  log_size_centre: -3.9               # log(m), about 2 cm
+  log_size_scale: 0.7

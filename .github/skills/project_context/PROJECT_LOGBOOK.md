@@ -1,6 +1,6 @@
 # Thesis project logbook — 3D perception for VLA-driven robotic manipulation
 
-> **Last update**: 2026-11-25
+> **Last update**: 2026-12-14
 
 ## 1. Project goal
 
@@ -603,6 +603,34 @@ Result: 59 tests pass, `flake8 --max-line-length 120 --max-complexity 10 dsqvla`
 
 **Checks.** Same network outputs as the original (≤ 1.1e-5 with deterministic GPU settings); replay of `20261130_153437` unchanged with deterministic settings (6.7e-6); same speed (live 6.4 vs 6.2 FPS); benchmark metrics identical to 2026-11-03; 88 tests pass. Independent review R3: ACCEPT-WITH-LIMITS. Thesis numbers: `docs/thesis_evidence/THESIS_RESULTS.html#superflex`.
 
+#### Step 26 — Action expert and superquadric injector, O4 (2026-12-11 → 2026-12-14)
+
+**Goal.** Build the policy that moves the robot: DexGraspVLA's action expert, plus an injector that adds superquadric parameters to chosen blocks, as PointVLA does with point clouds. Plan PLAN-DSQ-04 (`code_review/`, not in git); feasibility report `code_review/FEASIBILITY_SQ_INJECTION_2026-12-11.html`.
+
+**What was built** (`dsqvla/policy/`, branch `o4-sq-policy`, `bd65244..7f17af4`, not pushed):
+- `action_expert.py`: 12 blocks, width 1024, written again from RDT's MIT code because DexGraspVLA has no licence. Same weight names as DexGraspVLA. Uses timm's `SimpleNorm`: timm's `RmsNorm` changed its formula after 1.0.12, and the same weights then give other outputs.
+- `diffusion_policy.py`: DDIM (50 / 16 steps), noise matched to actions, action scaling, `freeze_base()`.
+- `obs_encoder.py`: fixed camera (DINOv2 ViT-B) + target mask; wrist camera (ViT-L) optional with `use_wrist_camera` (1 370 or 2 739 tokens).
+- `sq_features.py`: 22 features per primitive, the same for rigid and deformable, at most 16 primitives.
+- `sq_injector.py`: set-pooling encoder and side branch; `start_block` and `n_blocks` in `config.yaml`. The output layers start at zero, so the untrained policy equals the base.
+- `build.py` builds the policy from `config.yaml`. `requirements.txt` adds `timm==1.0.30` and `diffusers==0.43.0`.
+
+**Checks.**
+- Same outputs as the original expert at full size (difference 0.0) and as the original observation encoder (0.0).
+- All 78 placements start equal to the base. 236 tests pass.
+- Full base training fits the 12 GB GPU (bf16): batch 16 with one camera (9.9 GiB, 0.65 s/step), batch 8 with two (9.5 GiB, 0.71 s/step). Not reviewed.
+
+**Synthetic test (W4.7).**
+- Only the superquadrics tell the goal. Limits fixed beforehand: correct ≤ 50 % and shuffled ≥ 90 % of the base's error.
+- Default blocks 9–12: 59 / 59 / 58 %, **missed**.
+- Confirmation on 3 new seeds: blocks 1–4 pass (28–30 %), 5–8 pass (42–44 %), 9–12 fail (46–58 %). Shuffled was always 100 %.
+- Yaw was the hardest value to learn.
+- The default stays a placeholder; the skip-block test of the trained base will choose, and must include early blocks.
+
+**Review R4.** ACCEPT-WITH-LIMITS, no Must findings. The tests caught 14 of 19 deliberate breakages; 4 tests were added for the other 5 (`431d892`). Thesis numbers: `docs/thesis_evidence/THESIS_RESULTS.html#policy`.
+
+**Still open:** pin the DINOv2 `torch.hub` repo to a version; the licence request to the DexGraspVLA authors; training on demonstrations.
+
 ## 3. Current architecture
 
 > **Note (2026-12-08):** this section describes the ROS pipeline, which was removed in `0e14f06` and is kept here as the design record. The current system is the ROS-free `dsqvla` (Steps 21–25): camera → table fit → FastSAM (prompt-gated) → SuperFlex from `dsqvla/decomposition/superflex/`, with checkpoints in `models/superflex/`. Its saved `superquadrics.npz` records use the field layout described at the end of this section.
@@ -767,8 +795,8 @@ Even FastSAM-x yields only 62% of objects with F ≥ 0.75 and 0.84 completeness.
 | Model warm-up at start-up | ⬜ pending |
 | Segmenter that only computes the prompted objects (no FastSAM "segment everything") | ⬜ pending |
 | Primitives and parameters publication to Isaac Sim | ⬜ pending |
-| VLA selection | ⬜ pending|
-| VLA policy modification to receive primitives parameters| ⬜ pending|
+| VLA selection | ✅ DexGraspVLA controller as the action expert (Step 26) |
+| VLA policy modification to receive primitives parameters | ✅ code and review (Step 26, 2026-12-14); training ⬜ pending |
 | VLA training and evaluation with RL | ⬜ pending |
 | Grasp planning / VLA integration | ⬜ pending |
 

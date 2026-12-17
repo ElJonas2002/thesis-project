@@ -18,5 +18,6 @@ Paths inside the files (`Orchestrator/...`, `dsqvla/tools/...`, `code_review/...
 | PP5_grounding_REVIEW.md | Orchestrator/evidence/PP5_DEV_GROUNDING/pp5-dg-v1/postrun_review/pp5dg2_20261202T1627Z/REVIEW_D.md |
 | O1_dsqvla_quality_REVIEW.md | code_review/evidence/O1/REVIEW_R1.md |
 | O3_superflex_vendoring_REVIEW.md | code_review/evidence/O3/REVIEW_R3.md |
+| O4_sq_policy_REVIEW.md | code_review/evidence/O4/REVIEW_R4.md |
 
-`O3_superflex_EVIDENCE.md` is not a review: it is a short summary of the O3 checks that R3 verified.
+`O3_superflex_EVIDENCE.md` and `O4_sq_policy_EVIDENCE.md` are not reviews: they are short summaries of the checks that R3 and R4 verified.

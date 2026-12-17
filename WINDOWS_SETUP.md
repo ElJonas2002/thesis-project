@@ -3,8 +3,7 @@
 ## Table of Contents
 1. [Windows Subsystem for Linux (WSL) Setup](#windows-subsystem-for-linux-wsl-setup)
 2. [Enabling Mirrored Networking](#enabling-mirrored-networking-mode)
-3. [ROS2 Communication Over VPN](#ros2-communication-over-vpn-for-vpn-users-only)
-4. [Attach USB Camera Port to WSL](#attach-usb-camera-port-to-wsl)
+3. [Attach USB Camera Port to WSL](#attach-usb-camera-port-to-wsl)
 
 ## Windows Subsystem for Linux (WSL) Setup
 
@@ -53,105 +52,6 @@ Set-NetFirewallHyperVVMSetting -Name '{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}' -D
 ```
 
 The second line enables incoming traffic to WSL, since Hyper-V firewall blocks it by default when mirrored networking is enabled.
-
-## ROS2 Communication to a Server Over VPN
-If you are a VPN user (personal or corporative) and you are working with a remote server for models inference, this is the most **critical part** of the setup.
-
-**Problem**: VPN tunnels (private and encrypted connections that allow data to travel safely between a device and a server through a public network) **do not route multicast traffic**. Since ROS2 uses Data Distribution Service (DDS) as its communication middleware, which relies on **multicast UDP** to automatically discover nodes in the network, DDS may bind to the wrong network interface (commonly LAN instead of VPN), preventing nodes to find each other and making ROS2 communication impossible.
-
-**Solution**: Use CycloneDDS with multicast disabled and explicit local/remote unicast peers.
-
-### 1. Configure both hosts automatically
-
-Use the repository's [VPN setup script](../scripts/ros2_vpn_setup.sh) on **both machines**. It discovers the local IPv4 address and interface from the system route to the remote IP; no addresses or interface names need to be edited in the script.
-
-Install the CycloneDDS RMW if needed:
-
-```bash
-sudo apt install ros-jazzy-rmw-cyclonedds-cpp
-```
-
-After connecting the VPN, run these commands from the repository root, replacing the placeholders (including angle brackets):
-
-```bash
-# On host A: supply host B's reachable IPv4.
-source relative/path/to/ros2_vpn_setup.sh setup <HOST_B_IPV4> <ROS_DOMAIN_ID>
-
-# On host B: supply host A's reachable IPv4.
-source relative/path/to/ros2_vpn_setup.sh setup <HOST_A_IPV4> <ROS_DOMAIN_ID>
-```
-
-The remote IP is mandatory and has **no default**. `ROS_DOMAIN_ID` is optional and defaults to **42** on each setup, even if the shell previously used another domain. To display your current machine setup, use the `status` option. To reset it, use the `reset` argument.
-
-```bash
-source scripts/ros2_vpn_setup.sh status
-source scripts/ros2_vpn_setup.sh reset
-```
-
-#### Important notes
-- Use **`source`** for setup/reset so the current shell inherits the changes; executing them with `bash` is rejected.
-- The script loads the repository's `install/setup.bash`, writes `cyclonedds_config.xml` atomically in the repository root, exports the ROS/DDS settings, then starts the daemon after stopping the previous domain's daemon. Both paths are independent of the current directory; use an absolute script path when outside the repository.
-- Setup/reset affect only the current terminal and future child processes. Restart existing nodes and source setup in each terminal used for ROS 2.
-- Generated XML stays local and is ignored by Git. Never put particular host IPs into the script or committed examples.
-
-### 2. Verify discovery and data in both directions
-
-After setup in each terminal, run a talker on host A and a listener on host B:
-
-```bash
-# Host A
-ros2 run demo_nodes_cpp talker
-
-# Host B
-ros2 run demo_nodes_cpp listener
-```
-
-Check that the listener receives messages, then reverse the host roles. In another configured terminal, inspect `ros2 node list`, `ros2 topic list` and `ros2 topic info /chatter`. Install the ROS demo packages if absent. Ping alone is not an acceptance test: VPN routing and firewall rules must allow bidirectional DDS UDP discovery **and** user data. This live test requires access to both machines.
-
-### Manual diagnostics (not additional setup steps)
-
-To inspect the addresses and the route selected by Linux:
-
-```bash
-ip addr show
-ip -4 route get <REMOTE_IPV4>
-ping -n -c 1 -W 2 -I <LOCAL_IPV4> <REMOTE_IPV4>
-```
-
-The generated XML has the following structure. The placeholders below are illustrative; do not copy them literally as XML:
-
-```xml
-<?xml version="1.0" encoding="UTF-8" ?>
-<CycloneDDS>
-  <Domain>
-    <General>
-      <Interfaces>
-        <NetworkInterface name="<NETWORK_INTERFACE>" address="<LOCAL_VPN_IP>" priority="default" multicast="false"/>
-      </Interfaces>
-      <AllowMulticast>false</AllowMulticast>
-      <EnableMulticastLoopback>false</EnableMulticastLoopback>
-    </General>
-    <Discovery>
-      <ParticipantIndex>auto</ParticipantIndex>
-      <MaxAutoParticipantIndex>50</MaxAutoParticipantIndex>
-      <Peers>
-        <Peer address="<REMOTE_VPN_IP>"/>
-        <Peer address="<LOCAL_VPN_IP>"/>
-      </Peers>
-    </Discovery>
-  </Domain>
-</CycloneDDS>
-```
-
-For manual diagnosis, these are the settings applied by setup (the script also loads the overlay and restarts the daemon):
-
-```bash
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI=file:///path/to/cyclonedds_config.xml
-export ROS_DOMAIN_ID=42   # Both must match!
-export ROS_STATIC_PEERS="<LOCAL_IP>;<REMOTE_IP>"
-unset ROS_AUTOMATIC_DISCOVERY_RANGE
-```
 
 ## Attach USB Camera Port to WSL
 
